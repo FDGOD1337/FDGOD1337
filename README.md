@@ -1,6 +1,8 @@
 # Илья Карпов · Python-разработчик
 
-Автоматизирую сверку прайсов, заполнение документов и обработку фотографий товаров. Пишу программы для Windows и веб-приложения на Python. Учусь на факультете КНиИТ СГУ. Открыт к заказам и предложениям на позицию младшего Python-разработчика.
+Пишу программы для Windows и веб-приложения на Python. Автоматизирую сверку прайсов, подготовку документов и обработку фотографий товаров. Для частных репетиторов разработал [TutorCRM](https://github.com/FDGOD1337/tutorcrm) с календарём занятий и учётом оплат.
+
+Учусь на факультете КНиИТ СГУ. Открыт к заказам и предложениям на позицию младшего Python-разработчика.
 
 **[Примеры задач и готовые результаты](https://github.com/FDGOD1337/FDGOD1337/blob/main/SERVICES.md)** · [Описать задачу публично](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml)
 
@@ -28,16 +30,18 @@
 
 ## [TutorCRM](https://github.com/FDGOD1337/tutorcrm) — расписание и оплаты репетитора
 
-Репетитор задаёт день и время один раз, а программа проверяет все недели серии на пересечения. Уроки можно переносить по одному. В [настройках занятий](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/settings.png) доступны ставка для новых учеников и резервное копирование базы.
+В [TutorCRM 2.4.1 для Windows](https://github.com/FDGOD1337/tutorcrm/releases/tag/v2.4.1) у каждого ученика свой цвет в календаре. Если один урок из еженедельной серии перенесли, репетитор меняет только его. При ставке 1 200 ₽ в час программа сама [рассчитает 1 800 ₽ за 90 минут](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/hourly.png).
 
-В [демопримере за месяц](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/period.png) проведено 3 занятия на 4 000 ₽. Ученики внесли 3 000 ₽, ещё 1 000 ₽ осталось получить. Если пройдут все 5 запланированных занятий, за месяц будет начислено 10 000 ₽. В отчёте можно выбрать неделю, месяц, год или отдельного ученика.
+Правый клик по занятию открывает меню действий. Отменённый урок остаётся в истории, а последнее удаление можно [отменить](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/undo.png). Программа не даст удалить урок с платежами.
 
 <a href="https://github.com/FDGOD1337/tutorcrm">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/dark.png">
-    <img alt="TutorCRM · недельное расписание репетитора и частичные оплаты за день" src="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/light.png" width="850">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/month-dark.png">
+    <img alt="TutorCRM · расписание на декабрь, цвет каждого занятия соответствует ученику" src="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/month.png" width="850">
   </picture>
 </a>
+
+[Расписание на день](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/actions.png) · [История ученика](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/history.png) · [Итоги за месяц](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/period.png) · [Настройки занятий](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/settings.png)
 
 **[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Скачать пример отчёта Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx) · [Версия и SHA-256](https://github.com/FDGOD1337/tutorcrm/releases/latest)
 
@@ -48,7 +52,7 @@
 **Python · PySide6 (Qt) · FastAPI · Django · SQLite · REST API · GitHub Actions**
 
 - **ExcelMaster.** [Проверка на двух файлах по 10 000 строк](https://github.com/FDGOD1337/excelmaster/blob/main/check_volume.py) заново открывает готовую книгу и сверяет каждый артикул и цену.
-- **TutorCRM.** [Самопроверка EXE](https://github.com/FDGOD1337/tutorcrm/blob/main/desktop.py) добавляет ученика, назначает урок и проверяет остаток после частичной оплаты и переключения базы. [Тесты API](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py) проверяют одновременные запросы к SQLite.
+- **TutorCRM.** [Проверка интерфейса](https://github.com/FDGOD1337/tutorcrm/blob/main/check_actions.py) воспроизводит правый клик по другой строке, удаление и возврат урока. [Тесты SQLite](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_deletion.py) проверяют защиту оплаченных занятий. [GitHub Actions](https://github.com/FDGOD1337/tutorcrm/actions/runs/50962520364) запускает собранный EXE.
 - **Блогикум.** В [учебном проекте на Django](https://github.com/FDGOD1337/django-sprint4) можно посмотреть [права авторов, отложенную публикацию и запросы к базе](https://github.com/FDGOD1337/django-sprint4/blob/main/blogicum/blog/views.py).
 
 Все пять программ собираются в GitHub Actions. Перед публикацией запускается готовый EXE и проверяется его происхождение. Команда для проверки через GitHub CLI указана в README каждого проекта. Контрольные суммы SHA-256 доступны в релизах. Сертификат Windows Authenticode не используется.

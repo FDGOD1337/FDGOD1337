@@ -1,6 +1,6 @@
 # Автоматизация для бизнеса
 
-Можно разово обработать файлы или сделать программу, которую вы запустите сами при следующей поставке. Ниже пять примеров на вымышленных данных. Чтобы посмотреть результаты, устанавливать программы не нужно.
+Могу разово обработать файлы или разработать программу для регулярной работы, от сверки прайсов до учёта занятий. Ниже пять примеров на вымышленных данных. Чтобы посмотреть результаты, устанавливать программы не нужно.
 
 [Профиль и исходный код](https://github.com/FDGOD1337) · [Описать задачу публично](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml)
 
@@ -67,9 +67,11 @@
 
 ## Вести расписание и оплаты занятий
 
-Если урок был в декабре, а деньги пришли в январе, стоимость занятия попадёт в декабрьские начисления, а платёж — в январские поступления. В отчёте за неделю, месяц или год можно сверить отработанные часы, оставшиеся долги и прогноз по расписанию. Данные хранятся на компьютере репетитора.
+В [календаре TutorCRM](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/month.png) репетитор видит расписание на месяц. Если ученик просит перенести один урок, остальные встречи серии остаются на своих местах. Стоимость можно задать за занятие или [рассчитать по часовой ставке](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/hourly.png).
 
-**[Скачать пример Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx)** · [Недельное расписание](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/light.png)
+**Сколько осталось получить за декабрь?** На вымышленных данных ниже репетитор провёл три занятия за 3 ч 30 мин. Начислено 4 000 ₽, поступило 3 000 ₽. В строке «Лев А.» видно, откуда взялся долг в 1 000 ₽. За урок стоимостью 1 500 ₽ ученик заплатил 500 ₽.
+
+Если остаток поступит в январе, он попадёт в январские поступления и погасит долг за декабрьский урок. Ошибку в сумме или дате можно [исправить в платежах](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/payments.png). Данные хранятся на компьютере репетитора.
 
 <a href="https://github.com/FDGOD1337/tutorcrm">
   <picture>
@@ -78,7 +80,7 @@
   </picture>
 </a>
 
-**[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Пример расписания в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [TutorCRM](https://github.com/FDGOD1337/tutorcrm)
+**[Скачать отчёт Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx)** · [Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe) · [Версия 2.4.1](https://github.com/FDGOD1337/tutorcrm/releases/tag/v2.4.1) · [Пример расписания в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [TutorCRM](https://github.com/FDGOD1337/tutorcrm)
 
 ## Как оценить вашу задачу
 
