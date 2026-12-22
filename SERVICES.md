@@ -67,12 +67,14 @@
 
 ## Вести расписание и оплаты занятий
 
-Репетитор получает 500 ₽ за урок стоимостью 1 500 ₽. В разделе «К оплате» остаётся 1 000 ₽. После второго платежа на 600 ₽ долг уменьшается до 400 ₽. Программа также проверяет, свободно ли время для следующего урока. В Windows расписание открывается в отдельном окне без браузера. Данные хранятся на компьютере репетитора.
+Если урок был в декабре, а деньги пришли в январе, стоимость занятия попадёт в декабрьские начисления, а платёж — в январские поступления. В отчёте за неделю, месяц или год можно сверить отработанные часы, оставшиеся долги и прогноз по расписанию. Данные хранятся на компьютере репетитора.
+
+**[Скачать пример Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx)** · [Недельное расписание](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/light.png)
 
 <a href="https://github.com/FDGOD1337/tutorcrm">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/dark.png">
-    <img alt="Расписание и остаток оплаты на демонстрационных данных" src="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/light.png" width="850">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/period-dark.png">
+    <img alt="Начисления, поступления и прогноз по ученикам за месяц на вымышленных данных" src="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/period.png" width="850">
   </picture>
 </a>
 

@@ -28,7 +28,9 @@
 
 ## [TutorCRM](https://github.com/FDGOD1337/tutorcrm) — расписание и оплаты репетитора
 
-В TutorCRM можно поставить два урока встык, но занять одно время дважды нельзя. Если за занятие стоимостью 1 500 ₽ внесли 500 ₽, остаток 1 000 ₽ появится в списке долгов. В деморежиме можно проверить оба сценария на вымышленных данных. В [настройках занятий](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/settings.png) можно задать стоимость урока для новых учеников и сохранить резервную копию активной базы.
+Репетитор задаёт день и время один раз, а программа проверяет все недели серии на пересечения. Уроки можно переносить по одному. В [настройках занятий](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/settings.png) доступны ставка для новых учеников и резервное копирование базы.
+
+В [демопримере за месяц](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/period.png) проведено 3 занятия на 4 000 ₽. Ученики внесли 3 000 ₽, ещё 1 000 ₽ осталось получить. Если пройдут все 5 запланированных занятий, за месяц будет начислено 10 000 ₽. В отчёте можно выбрать неделю, месяц, год или отдельного ученика.
 
 <a href="https://github.com/FDGOD1337/tutorcrm">
   <picture>
@@ -37,7 +39,7 @@
   </picture>
 </a>
 
-**[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Версия и SHA-256](https://github.com/FDGOD1337/tutorcrm/releases/latest)
+**[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Скачать пример отчёта Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx) · [Версия и SHA-256](https://github.com/FDGOD1337/tutorcrm/releases/latest)
 
 [Расписание в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [Мобильный вид веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/phone.png) · [Правила учёта](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/storage.py) · [Проверка одновременных запросов](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py)
 
