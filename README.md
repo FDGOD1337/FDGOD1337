@@ -6,6 +6,8 @@
 
 ## Автоматизация
 
+Все пять программ открываются в собственных окнах Windows x64. Для работы не нужны браузер, интернет или установленный Python.
+
 В [примере сверки прайсов](https://github.com/FDGOD1337/excelmaster#пример-из-магазина-оборудования) поставщик прислал две цены на один кабель. ExcelMaster сохранил прежнюю цену и вынес обе строки на проверку. У двух других товаров цены обновились.
 
 | Проект | Что делает | Пример результата | Windows x64 |
@@ -15,22 +17,22 @@
 | [PhotoBatch](https://github.com/FDGOD1337/photobatch) | Приводит фотографии к единому размеру без обрезки и растягивания | [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png) | [PhotoBatch.exe](https://github.com/FDGOD1337/photobatch/releases/latest/download/PhotoBatch.exe) |
 | [FilePilot](https://github.com/FDGOD1337/filepilot) | Показывает план переименования файлов, проверяет конфликты и сохраняет журнал | [Пример CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv) | [FilePilot.exe](https://github.com/FDGOD1337/filepilot/releases/latest/download/FilePilot.exe) |
 
-В **ExcelMaster** и **DocFlow** нажмите «Проверить на примере» и выберите папку. Для каждого запуска программа создаст отдельную папку с исходными данными и результатом. Для запуска достаточно Windows x64.
+В **ExcelMaster** и **DocFlow** нажмите «Проверить на примере» и выберите папку. Для каждого запуска программа создаст отдельную папку с исходными данными и результатом.
 
 ## [TutorCRM](https://github.com/FDGOD1337/tutorcrm) — расписание и оплаты репетитора
 
-Можно поставить два урока встык, но занять одно время дважды нельзя. Если за занятие стоимостью 1 500 ₽ внесли 500 ₽, остаток 1 000 ₽ появится в списке долгов. В деморежиме можно проверить оба сценария на вымышленных данных.
+В TutorCRM можно поставить два урока встык, но занять одно время дважды нельзя. Если за занятие стоимостью 1 500 ₽ внесли 500 ₽, остаток 1 000 ₽ появится в списке долгов. В деморежиме можно проверить оба сценария на вымышленных данных.
 
 **[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Версия и SHA-256](https://github.com/FDGOD1337/tutorcrm/releases/latest)
 
-[Экран расписания](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [Мобильный вид](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/phone.png) · [Правила учёта](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/storage.py) · [Проверка одновременных запросов](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py)
+[Расписание в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [Мобильный вид веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/phone.png) · [Правила учёта](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/storage.py) · [Проверка одновременных запросов](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py)
 
 ## Стек и тесты
 
-**Python · FastAPI · Django · SQLite · REST API · GitHub Actions**
+**Python · Tkinter · FastAPI · Django · SQLite · REST API · GitHub Actions**
 
 - **ExcelMaster.** [Проверка на двух файлах по 10 000 строк](https://github.com/FDGOD1337/excelmaster/blob/main/check_volume.py) заново открывает готовую книгу и сверяет каждый артикул и цену.
-- **TutorCRM.** [Браузерный тест](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/browser_smoke.py) добавляет ученика, проверяет конфликт времени и проводит оплату на тестовой базе.
+- **TutorCRM.** [Самопроверка EXE](https://github.com/FDGOD1337/tutorcrm/blob/main/desktop.py) добавляет ученика, назначает урок и проверяет остаток после частичной оплаты и переключения базы. [Тесты API](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py) проверяют одновременные запросы к SQLite.
 - **Блогикум.** В [учебном проекте на Django](https://github.com/FDGOD1337/django-sprint4) можно посмотреть [права авторов, отложенную публикацию и запросы к базе](https://github.com/FDGOD1337/django-sprint4/blob/main/blogicum/blog/views.py).
 
 Все пять программ собираются в GitHub Actions. Перед публикацией запускается готовый EXE и проверяется его происхождение. Команда для проверки через GitHub CLI указана в README каждого проекта. Контрольные суммы SHA-256 доступны в релизах. Сертификат Windows Authenticode не используется.
