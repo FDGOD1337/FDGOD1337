@@ -8,16 +8,20 @@
 
 Можно поставить два урока встык, но занять одно время дважды нельзя. Если за занятие стоимостью 1 500 ₽ внесли 500 ₽, остаток 1 000 ₽ появится в списке долгов. В деморежиме можно проверить оба сценария на вымышленных данных.
 
+**[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Версия и SHA-256](https://github.com/FDGOD1337/tutorcrm/releases/latest)
+
 [Экран расписания](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [Мобильный вид](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/phone.png) · [Правила учёта](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/storage.py) · [Проверка одновременных запросов](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py)
 
 ## Автоматизация
 
-| Проект | Что делает | Пример результата |
-| --- | --- | --- |
-| [ExcelMaster](https://github.com/FDGOD1337/excelmaster) | Сверяет два прайса, обновляет цены по артикулу и выносит дубли на отдельный лист | [Скачать отчёт Excel](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx) |
-| [DocFlow](https://github.com/FDGOD1337/docflow) | Заполняет акты Word из CSV с сохранением таблиц и колонтитулов | [Шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) · [Готовый акт](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx) |
-| [PhotoBatch](https://github.com/FDGOD1337/photobatch) | Приводит фотографии к единому размеру без обрезки и растягивания | [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png) |
-| [FilePilot](https://github.com/FDGOD1337/filepilot) | Показывает план переименования файлов, проверяет конфликты и сохраняет журнал | [Пример CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv) |
+| Проект | Что делает | Пример результата | Windows x64 |
+| --- | --- | --- | --- |
+| [ExcelMaster](https://github.com/FDGOD1337/excelmaster) | Сверяет два прайса, обновляет цены по артикулу и выносит дубли на отдельный лист | [Скачать отчёт Excel](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx) | [ExcelMaster.exe](https://github.com/FDGOD1337/excelmaster/releases/latest/download/ExcelMaster.exe) |
+| [DocFlow](https://github.com/FDGOD1337/docflow) | Заполняет акты Word из CSV с сохранением таблиц и колонтитулов | [Шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) · [Готовый акт](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx) | [DocFlow.exe](https://github.com/FDGOD1337/docflow/releases/latest/download/DocFlow.exe) |
+| [PhotoBatch](https://github.com/FDGOD1337/photobatch) | Приводит фотографии к единому размеру без обрезки и растягивания | [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png) | [PhotoBatch.exe](https://github.com/FDGOD1337/photobatch/releases/latest/download/PhotoBatch.exe) |
+| [FilePilot](https://github.com/FDGOD1337/filepilot) | Показывает план переименования файлов, проверяет конфликты и сохраняет журнал | [Пример CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv) | [FilePilot.exe](https://github.com/FDGOD1337/filepilot/releases/latest/download/FilePilot.exe) |
+
+Программы для Windows запускаются без установки Python. Контрольные суммы SHA-256 доступны в разделе Releases каждого проекта. Цифровой подписи у сборок нет.
 
 ## Как проверяется код
 
