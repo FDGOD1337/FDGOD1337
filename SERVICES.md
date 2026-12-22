@@ -17,11 +17,25 @@
 
 В отчёте изменились две цены. На листе «На проверку» остались шесть исходных строк. Оригиналы можно сверить с отчётом.
 
+<a href="https://github.com/FDGOD1337/excelmaster">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/excelmaster/main/docs/dark.png">
+    <img alt="Сверка каталога и прайса до сохранения в Excel" src="https://raw.githubusercontent.com/FDGOD1337/excelmaster/main/docs/light.png" width="850">
+  </picture>
+</a>
+
 **[Скачать готовый отчёт XLSX](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx)** · [ExcelMaster](https://github.com/FDGOD1337/excelmaster)
 
 ## Подготовить акты из таблицы
 
 В [таблице CSV](https://github.com/FDGOD1337/docflow/blob/main/examples/data.csv) три строки. Из каждого набора данных получается отдельный документ Word. В первом акте на месте поля `{{amount}}` стоит 2600. Если два документа получили одинаковый номер, программа остановится до сохранения партии.
+
+<a href="https://github.com/FDGOD1337/docflow">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/docflow/main/docs/dark.png">
+    <img alt="Имена трёх актов и текст первого документа" src="https://raw.githubusercontent.com/FDGOD1337/docflow/main/docs/light.png" width="850">
+  </picture>
+</a>
 
 **[Сравнить шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) и [заполненный акт](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx)** · [DocFlow](https://github.com/FDGOD1337/docflow)
 
@@ -29,7 +43,12 @@
 
 Для карточек товара нужны квадратные PNG. Снимок 1600 × 800 помещается на белый холст 1000 × 1000 с полями от 80 пикселей. Изображение займёт 840 × 420 пикселей без обрезки. Ошибки обработки видны в CSV.
 
-[![Примеры фотографий до и после обработки](https://raw.githubusercontent.com/FDGOD1337/photobatch/main/preview.png)](https://github.com/FDGOD1337/photobatch)
+<a href="https://github.com/FDGOD1337/photobatch">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/photobatch/main/docs/dark.png">
+    <img alt="До и после обработки фотографии на квадратном холсте" src="https://raw.githubusercontent.com/FDGOD1337/photobatch/main/docs/light.png" width="850">
+  </picture>
+</a>
 
 [Как работает PhotoBatch](https://github.com/FDGOD1337/photobatch)
 
@@ -37,11 +56,25 @@
 
 Перед изменением имён можно посмотреть план. Например, `camera-01.png` станет `product_0101.png`. Если имя занято, программа сообщит о конфликте. Для каждой операции сохраняется отдельный журнал.
 
+<a href="https://github.com/FDGOD1337/filepilot">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/filepilot/main/docs/dark.png">
+    <img alt="План переименования шести файлов с исходными и новыми именами" src="https://raw.githubusercontent.com/FDGOD1337/filepilot/main/docs/light.png" width="850">
+  </picture>
+</a>
+
 **[Посмотреть пример журнала](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv)** · [FilePilot](https://github.com/FDGOD1337/filepilot)
 
 ## Вести расписание и оплаты занятий
 
 Репетитор получает 500 ₽ за урок стоимостью 1 500 ₽. В разделе «К оплате» остаётся 1 000 ₽. После второго платежа на 600 ₽ долг уменьшается до 400 ₽. Программа также проверяет, свободно ли время для следующего урока. В Windows расписание открывается в отдельном окне без браузера. Данные хранятся на компьютере репетитора.
+
+<a href="https://github.com/FDGOD1337/tutorcrm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/dark.png">
+    <img alt="Расписание и остаток оплаты на демонстрационных данных" src="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/light.png" width="850">
+  </picture>
+</a>
 
 **[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Пример расписания в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [TutorCRM](https://github.com/FDGOD1337/tutorcrm)
 

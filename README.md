@@ -4,11 +4,18 @@
 
 **[Примеры задач и готовые результаты](https://github.com/FDGOD1337/FDGOD1337/blob/main/SERVICES.md)** · [Описать задачу публично](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml)
 
-## Автоматизация
+## Автоматизация для Windows
 
-Все пять программ открываются в собственных окнах Windows x64. Для работы не нужны браузер, интернет или установленный Python.
+Все пять программ запускаются двойным кликом на Windows x64. Работают локально без браузера и установки Python. В каждом окне можно переключить светлую и тёмную темы.
 
 В [примере сверки прайсов](https://github.com/FDGOD1337/excelmaster#пример-из-магазина-оборудования) поставщик прислал две цены на один кабель. ExcelMaster сохранил прежнюю цену и вынес обе строки на проверку. У двух других товаров цены обновились.
+
+<a href="https://github.com/FDGOD1337/excelmaster">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/excelmaster/main/docs/dark.png">
+    <img alt="ExcelMaster · цены до и после сверки, новые товары и строки на проверку" src="https://raw.githubusercontent.com/FDGOD1337/excelmaster/main/docs/light.png" width="850">
+  </picture>
+</a>
 
 | Проект | Что делает | Пример результата | Windows x64 |
 | --- | --- | --- | --- |
@@ -17,11 +24,18 @@
 | [PhotoBatch](https://github.com/FDGOD1337/photobatch) | Приводит фотографии к единому размеру без обрезки и растягивания | [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png) | [PhotoBatch.exe](https://github.com/FDGOD1337/photobatch/releases/latest/download/PhotoBatch.exe) |
 | [FilePilot](https://github.com/FDGOD1337/filepilot) | Показывает план переименования файлов, проверяет конфликты и сохраняет журнал | [Пример CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv) | [FilePilot.exe](https://github.com/FDGOD1337/filepilot/releases/latest/download/FilePilot.exe) |
 
-В **ExcelMaster** и **DocFlow** нажмите «Проверить на примере» и выберите папку. Для каждого запуска программа создаст отдельную папку с исходными данными и результатом.
+Чтобы попробовать любую из четырёх утилит, нажмите «Проверить на примере» и выберите папку. Программа создаст тестовые файлы в отдельной папке и покажет результат до сохранения.
 
 ## [TutorCRM](https://github.com/FDGOD1337/tutorcrm) — расписание и оплаты репетитора
 
 В TutorCRM можно поставить два урока встык, но занять одно время дважды нельзя. Если за занятие стоимостью 1 500 ₽ внесли 500 ₽, остаток 1 000 ₽ появится в списке долгов. В деморежиме можно проверить оба сценария на вымышленных данных.
+
+<a href="https://github.com/FDGOD1337/tutorcrm">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/dark.png">
+    <img alt="TutorCRM · недельное расписание репетитора и частичные оплаты за день" src="https://raw.githubusercontent.com/FDGOD1337/tutorcrm/main/docs/light.png" width="850">
+  </picture>
+</a>
 
 **[Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe)** · [Версия и SHA-256](https://github.com/FDGOD1337/tutorcrm/releases/latest)
 
@@ -29,7 +43,7 @@
 
 ## Стек и тесты
 
-**Python · Tkinter · FastAPI · Django · SQLite · REST API · GitHub Actions**
+**Python · PySide6 (Qt) · FastAPI · Django · SQLite · REST API · GitHub Actions**
 
 - **ExcelMaster.** [Проверка на двух файлах по 10 000 строк](https://github.com/FDGOD1337/excelmaster/blob/main/check_volume.py) заново открывает готовую книгу и сверяет каждый артикул и цену.
 - **TutorCRM.** [Самопроверка EXE](https://github.com/FDGOD1337/tutorcrm/blob/main/desktop.py) добавляет ученика, назначает урок и проверяет остаток после частичной оплаты и переключения базы. [Тесты API](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py) проверяют одновременные запросы к SQLite.
