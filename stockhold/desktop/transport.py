@@ -71,22 +71,9 @@ class Client:
                 "Нет ответа от сервера. Проверьте подключение и обновите данные."
             ) from None
 
-    def _all(self, path):
-        rows = []
-        while True:
-            page = self._request(f"/{path}?limit=200&offset={len(rows)}")["items"]
-            rows.extend(page)
-            if len(page) < 200:
-                return rows
-
     def snapshot(self):
-        inventory = self._all("inventory")
-        orders = self._all("reservations")
-        if len({row["order_id"] for row in orders}) != len(orders) or len(
-            {item["sku"] for item in inventory}
-        ) != len(inventory):
-            raise ClientError("Данные изменились во время загрузки. Обновите список.")
-        return inventory, orders
+        data = self._request("/dashboard")
+        return data["inventory"], data["orders"]
 
     def reserve(self, order):
         return self._request("/reservations", "POST", order)

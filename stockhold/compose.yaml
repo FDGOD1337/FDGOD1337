@@ -31,5 +31,15 @@ services:
       timeout: 5s
       retries: 25
 
+  expiry:
+    build: .
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python", "-m", "stockhold.expiry"]
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgresql://stockhold:${STOCKHOLD_DB_PASSWORD:?Run python start.py first}@db:5432/stockhold
+
 volumes:
   stock_data:

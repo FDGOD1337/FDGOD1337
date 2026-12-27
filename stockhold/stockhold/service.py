@@ -119,8 +119,12 @@ def reserve(db: Connection, order: Order) -> tuple[dict, bool]:
     if not created:
         existing = get_order(db, order.order_id, lock=True)
         old = {line["sku"]: line["quantity"] for line in existing["lines"]}
-        if old != {line.sku: line.quantity for line in order.lines}:
-            raise Rejected("order_mismatch", "Номер заказа уже занят другим составом")
+        if existing["ttl_seconds"] != order.ttl_seconds or old != {
+            line.sku: line.quantity for line in order.lines
+        }:
+            raise Rejected(
+                "order_mismatch", "Этот номер заказа уже использован с другим составом или сроком"
+            )
         return existing, False
 
     items = lock_items(db, order.lines)
@@ -143,17 +147,38 @@ def reserve(db: Connection, order: Order) -> tuple[dict, bool]:
            FROM reservation_lines l WHERE i.sku = l.sku AND l.order_id = %s""",
         (order.order_id,),
     )
+    if order.ttl_seconds is not None:
+        # Start the countdown after any wait for the inventory locks.
+        db.execute(
+            """UPDATE reservations SET ttl_seconds = %s,
+                   expires_at = clock_timestamp() + make_interval(secs => %s)
+               WHERE order_id = %s""",
+            (order.ttl_seconds, order.ttl_seconds, order.order_id),
+        )
     record(db, order.order_id, "reserved")
     return get_order(db, order.order_id), True
 
 
-def finish(db: Connection, order_id: str, target: Literal["shipped", "cancelled"]) -> dict:
+def finish(
+    db: Connection, order_id: str, target: Literal["shipped", "cancelled", "expired"]
+) -> dict:
     order = get_order(db, order_id, lock=True)
     if order["status"] == target:
         return order
     if order["status"] != "reserved":
         raise Rejected("already_closed", "Заказ уже закрыт другим действием")
     lock_items(db, [Line(**row) for row in order["lines"]])
+    if order["expires_at"] is not None:
+        # Check the database clock after acquiring all locks, even if the worker is down.
+        due = db.execute(
+            "SELECT clock_timestamp() >= %s AS due", (order["expires_at"],)
+        ).fetchone()["due"]
+        if due and target != "expired":
+            raise Rejected("expired", "Срок резерва истёк. Обновите список заказов.")
+        if not due and target == "expired":
+            raise Rejected("not_due", "Срок резерва ещё не истёк")
+    elif target == "expired":
+        raise Rejected("not_due", "У резерва нет срока окончания")
     db.execute(
         """UPDATE inventory i SET
                reserved = i.reserved - l.quantity,

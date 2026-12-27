@@ -6,7 +6,7 @@ from threading import Thread
 from unittest import TestCase
 from unittest.mock import patch
 
-from sample import snapshot
+from sample import Practice, snapshot
 from transport import Client, ClientError, order_lines
 
 
@@ -36,6 +36,38 @@ class Orders(TestCase):
             self.assertEqual(item["available"], item["on_hand"] - quantity)
 
 
+class OfflineWarehouse(TestCase):
+    def test_release_reserve_ship_and_reset(self):
+        demo = Practice()
+        original = demo.snapshot()
+        demo.finish("WEB-108", "cancel")
+        stock, orders = demo.snapshot()
+        self.assertEqual(orders[0]["status"], "cancelled")
+        self.assertEqual(stock[0]["available"], 1)
+        key = demo.next_id()
+        demo.reserve(order_lines(key, {"MIC-01": "1"}))
+        stock, _ = demo.snapshot()
+        self.assertEqual((stock[0]["on_hand"], stock[0]["reserved"]), (1, 1))
+        demo.finish(key, "ship")
+        stock, orders = demo.snapshot()
+        self.assertEqual(orders[0]["status"], "shipped")
+        self.assertEqual((stock[0]["on_hand"], stock[0]["reserved"]), (0, 0))
+        with self.assertRaises(ClientError):
+            demo.finish(key, "cancel")
+        self.assertEqual(Practice().snapshot(), original)
+        self.assertEqual(demo.snapshot(), (stock, orders))
+
+    def test_shortage_or_duplicate_changes_nothing(self):
+        demo = Practice()
+        for order in (
+            order_lines(demo.next_id(), {"ARM-02": "2", "MIC-01": "1"}),
+            order_lines("WEB-108", {"ARM-02": "1"}),
+        ):
+            with self.subTest(order=order), self.assertRaises(ClientError):
+                demo.reserve(order)
+            self.assertEqual(demo.snapshot(), snapshot())
+
+
 class LocalAPI(TestCase):
     def setUp(self):
         calls = self.calls = []
@@ -48,12 +80,8 @@ class LocalAPI(TestCase):
                 calls.append((self.path, self.headers.get("Authorization")))
                 self.send_response(200)
                 self.end_headers()
-                first = self.path == "/v1/inventory?limit=200&offset=0"
-                self.wfile.write(
-                    json.dumps(
-                        {"items": [{"sku": str(i)} for i in range(200)] if first else []}
-                    ).encode()
-                )
+                stock, orders = snapshot()
+                self.wfile.write(json.dumps({"inventory": stock, "orders": orders}).encode())
 
             def do_POST(self):
                 calls.append((self.path, self.headers.get("Authorization")))
@@ -75,16 +103,9 @@ class LocalAPI(TestCase):
         self.addCleanup(server.shutdown)
         self.client = Client("example")
 
-    def test_pagination_and_auth(self):
-        self.assertEqual(self.client.snapshot(), ([{"sku": str(i)} for i in range(200)], []))
-        self.assertEqual(
-            self.calls,
-            [
-                ("/v1/inventory?limit=200&offset=0", "Bearer example"),
-                ("/v1/inventory?limit=200&offset=200", "Bearer example"),
-                ("/v1/reservations?limit=200&offset=0", "Bearer example"),
-            ],
-        )
+    def test_dashboard_is_a_single_authenticated_request(self):
+        self.assertEqual(self.client.snapshot(), snapshot())
+        self.assertEqual(self.calls, [("/v1/dashboard", "Bearer example")])
 
     def test_error_message(self):
         with self.assertRaisesRegex(ClientError, "No stock"):

@@ -7,11 +7,17 @@ from queue import Empty, Queue
 from threading import Thread
 from tkinter import messagebox, simpledialog, ttk
 
+from sample import Practice
 from transport import Client, ClientError, order_lines
 
 BG, INK, MUTED = "#f3f6f9", "#12263b", "#52677c"
 TEAL, LIGHT, STROKE, WARN = "#007967", "#e2f5f0", "#d8e1e8", "#a14412"
-STATUS = {"reserved": "В резерве", "cancelled": "Отменён", "shipped": "Отгружен"}
+STATUS = {
+    "reserved": "В резерве",
+    "cancelled": "Отменён",
+    "shipped": "Отгружен",
+    "expired": "Истёк",
+}
 
 
 def table(parent, columns, height):
@@ -31,6 +37,7 @@ def table(parent, columns, height):
     view.tag_configure("reserved", foreground=TEAL)
     view.tag_configure("cancelled", foreground=MUTED)
     view.tag_configure("empty", foreground=WARN)
+    view.tag_configure("expired", foreground=WARN)
     return view
 
 
@@ -38,17 +45,22 @@ class Dashboard:
     def __init__(self, root, demo=False):
         self.root = root
         root.title("StockHold · Управление резервами")
+        if os.name == "nt":
+            root.iconbitmap(default=os.path.join(os.path.dirname(__file__), "icon.ico"))
         root.configure(bg=BG)
-        root.geometry("1100x740")
-        root.minsize(820, 580)
+        width = min(1100, root.winfo_screenwidth() - 32)
+        height = min(740, root.winfo_screenheight() - 88)
+        root.geometry(f"{width}x{height}")
+        root.minsize(860, 600)
         root.columnconfigure(0, weight=1)
-        root.rowconfigure(2, weight=3)
-        root.rowconfigure(3, weight=2)
+        root.rowconfigure(3, weight=3)
+        root.rowconfigure(4, weight=2)
         self.inventory, self.orders = [], {}
-        self.client, self.busy = None, False
+        self.busy = False
         self.key = "" if demo else os.environ.get("STOCKHOLD_OPERATOR_KEY", "").strip()
         self.demo = not self.key
-        self.mode = tk.StringVar(value="Демо" if self.demo else "Склад")
+        self.mode = tk.StringVar(value="Демо · офлайн" if self.demo else "Склад")
+        self.client = None
         self.style = ttk.Style(root)
         self.style.theme_use("clam")
         self.zoom = tk.StringVar(value="100%")
@@ -60,18 +72,56 @@ class Dashboard:
         self.summary()
         self.tables()
         self.note = ttk.Label(root, textvariable=self.message, style="Note.TLabel")
-        self.note.grid(row=4, sticky="ew", padx=24, pady=(10, 12))
+        self.note.grid(row=5, sticky="ew", padx=24, pady=(7, 9))
+        self.hint = ttk.Label(root, style="Hint.TLabel", padding=(13, 8), anchor="w")
+        root.bind("<Configure>", self.wrap_labels)
         root.bind("<F5>", lambda _: self.refresh())
         root.bind("<Control-n>", lambda _: self.new())
         root.bind("<Control-0>", self.reset_size)
         if self.demo:
-            from sample import snapshot
-
-            self.render(*snapshot())
-            self.message.set(
-                "Демонстрационные данные   ·   Нажмите «Войти», чтобы подключиться к локальному серверу"
-            )
+            self.open_demo()
         self.enabled()
+
+    def wrap_labels(self, event):
+        if event.widget is self.root:
+            self.hint.configure(wraplength=event.width - 84)
+            self.note.configure(wraplength=event.width - 48)
+
+    def open_demo(self):
+        self.client = Practice()
+        self.render(*self.client.snapshot())
+        self.reload.configure(text="Сбросить", command=self.reset_demo)
+        self.hint.grid(row=2, sticky="ew", padx=24, pady=(10, 0))
+        self.guide()
+        self.note.configure(foreground=MUTED)
+        self.message.set("Вымышленные данные   ·   Изменения действуют до закрытия окна")
+
+    def reset_demo(self):
+        if messagebox.askyesno(
+            "Сбросить демо",
+            "Вернуть исходные товары и заказы? Изменения в демо исчезнут.",
+            default="no",
+        ):
+            self.open_demo()
+
+    def guide(self):
+        mic = next(item for item in self.inventory if item["sku"] == "MIC-01")
+        if not mic["on_hand"]:
+            text = "Микрофон отгружен. Нажмите «Сбросить», чтобы повторить пример."
+        elif mic["available"]:
+            text = "Микрофон снова доступен. Нажмите «Новый резерв» и подтвердите заказ."
+        else:
+            owner = next(
+                order["order_id"]
+                for order in self.orders.values()
+                if order["status"] == "reserved"
+                and any(line["sku"] == "MIC-01" for line in order["lines"])
+            )
+            if owner == "WEB-108":
+                text = "Выберите WEB-108 и нажмите «Снять резерв». Микрофон освободится."
+            else:
+                text = f"Микрофон в заказе {owner}. Выберите заказ и нажмите «Отгрузить»."
+        self.hint.configure(text=text)
 
     def reset_size(self, event):
         self.zoom.set("100%")
@@ -91,6 +141,7 @@ class Dashboard:
         style("Caption.TLabel", foreground=MUTED, font=font(13))
         style("Note.TLabel", foreground=MUTED, background=BG, font=font(13))
         style("Total.TLabel", font=font(24, "bold"))
+        style("Hint.TLabel", foreground="#04584d", background=LIGHT, font=font(14, "bold"))
         style(
             "TButton",
             padding=(11, 6),
@@ -149,12 +200,12 @@ class Dashboard:
             background=LIGHT,
             foreground=TEAL,
             padding=(10, 4),
-        ).pack(side="left", padx=14)
+        ).pack(side="left", padx=10)
         self.add = ttk.Button(bar, text="+  Новый резерв", command=self.new, style="New.TButton")
         self.add.pack(side="right")
-        self.reload = ttk.Button(bar, text="Обновить", command=self.refresh)
+        self.reload = ttk.Button(bar, text="Обновить", command=self.refresh, width=-8)
         self.reload.pack(side="right", padx=8)
-        self.login = ttk.Button(bar, text="Войти", command=self.sign_in)
+        self.login = ttk.Button(bar, text="Войти", command=self.sign_in, width=-6)
         self.login.pack(side="right")
         zoom = ttk.Combobox(
             bar,
@@ -163,17 +214,17 @@ class Dashboard:
             textvariable=self.zoom,
             values=("85%", "100%", "110%", "125%"),
         )
-        zoom.pack(side="right", padx=12)
+        zoom.pack(side="right", padx=7)
         zoom.bind("<<ComboboxSelected>>", self.resize)
 
     def summary(self):
         row = tk.Frame(self.root, bg=STROKE)
-        row.grid(row=1, sticky="ew", padx=24, pady=(18, 0))
+        row.grid(row=1, sticky="ew", padx=24, pady=(13, 0))
         for i, caption in enumerate(
             ("На складе, шт.", "В резерве, шт.", "Доступно, шт.", "Активные заказы")
         ):
             row.columnconfigure(i, weight=1, uniform="metric")
-            block = tk.Frame(row, bg="white", padx=16, pady=9)
+            block = tk.Frame(row, bg="white", padx=16, pady=7)
             block.grid(row=0, column=i, sticky="ew", padx=(1, int(i == 3)), pady=1)
             ttk.Label(block, text=caption, style="Caption.TLabel").pack(anchor="w")
             ttk.Label(
@@ -185,9 +236,9 @@ class Dashboard:
 
     def tables(self):
         stock = tk.Frame(self.root, bg=BG)
-        stock.grid(row=2, sticky="nsew", padx=24, pady=(14, 0))
+        stock.grid(row=3, sticky="nsew", padx=24, pady=(10, 0))
         title = tk.Frame(stock, bg=BG)
-        title.pack(fill="x", pady=(0, 8))
+        title.pack(fill="x", pady=(0, 6))
         ttk.Label(title, text="Остатки", style="Section.TLabel").pack(side="left")
         ttk.Label(title, textvariable=self.status, style="Note.TLabel").pack(side="right")
         self.stock = table(
@@ -202,9 +253,9 @@ class Dashboard:
             5,
         )
         orders = tk.Frame(self.root, bg=BG)
-        orders.grid(row=3, sticky="nsew", padx=24, pady=(14, 0))
+        orders.grid(row=4, sticky="nsew", padx=24, pady=(10, 0))
         controls = tk.Frame(orders, bg=BG)
-        controls.pack(fill="x", pady=(0, 8))
+        controls.pack(fill="x", pady=(0, 6))
         ttk.Label(controls, text="Заказы", style="Section.TLabel").pack(side="left")
         self.ship = ttk.Button(controls, text="Отгрузить", command=lambda: self.finish("ship"))
         self.ship.pack(side="right")
@@ -281,7 +332,7 @@ class Dashboard:
             self.listing.selection_set(orders[0]["order_id"])
 
     def enabled(self):
-        can_use = not self.busy and not self.demo
+        can_use = not self.busy
         active = self.selected()
         self.login.configure(state="disabled" if self.busy else "normal")
         self.reload.configure(state="normal" if can_use else "disabled")
@@ -296,16 +347,17 @@ class Dashboard:
         value = simpledialog.askstring(
             "Подключение", "Ключ оператора для 127.0.0.1:8000", show="*", parent=self.root
         )
-        if value:
-            self.key = value.strip()
-            self.demo = False
-            self.mode.set("Склад")
-            self.refresh()
+        if value and value.strip():
+            self.refresh(key=value.strip())
 
-    def refresh(self, mutation=None):
-        if self.busy or self.demo:
+    def refresh(self, mutation=None, *, key=None):
+        if self.busy:
             return
-        if not self.key:
+        if self.demo and key is None:
+            self.practice_action(mutation)
+            return
+        key = self.key if key is None else key
+        if not key:
             self.sign_in()
             return
         self.busy = True
@@ -315,7 +367,7 @@ class Dashboard:
 
         def request():
             try:
-                connection = Client(self.key)
+                connection = Client(key)
                 notice = ""
                 if mutation:
                     try:
@@ -335,14 +387,24 @@ class Dashboard:
             except Empty:
                 self.root.after(60, poll)
                 return
-            self.client, self.busy = connection, False
+            self.busy = False
             if connection:
+                self.client, self.key = connection, key
+                self.demo = False
+                self.mode.set("Склад")
+                self.hint.grid_remove()
+                self.reload.configure(text="Обновить", command=self.refresh)
                 self.render(*data)
                 self.login.configure(text="Сменить ключ")
                 self.note.configure(foreground=MUTED)
                 hint = "F5   Обновить     ·     Ctrl+N   Создать резерв     ·     Enter   Состав заказа"
                 self.message.set(notice or (hint if self.orders else "Заказов пока нет"))
+            elif self.demo:
+                self.note.configure(foreground=WARN)
+                self.message.set(notice + " Вы остались в демо.")
             else:
+                self.client = None
+                self.key = key
                 self.render([], [])
                 self.login.configure(text="Войти")
                 self.note.configure(foreground=WARN)
@@ -355,10 +417,26 @@ class Dashboard:
         Thread(target=request, daemon=True).start()
         self.root.after(60, poll)
 
-    def new(self):
-        if self.demo or self.busy or not self.client or not self.inventory:
+    def practice_action(self, mutation):
+        if not mutation:
             return
-        form = ReserveDialog(self.root, self.inventory)
+        try:
+            order = mutation(self.client)
+        except ClientError as error:
+            messagebox.showwarning("Проверьте заказ", str(error), parent=self.root)
+            return
+        self.render(*self.client.snapshot())
+        self.guide()
+        self.note.configure(foreground=MUTED)
+        self.message.set(
+            f"Демо   ·   {order['order_id']} — {STATUS[order['status']].lower()}   ·   Изменения только в памяти"
+        )
+        self.enabled()
+
+    def new(self):
+        if self.busy or not self.client or not self.inventory:
+            return
+        form = ReserveDialog(self.root, self.inventory, self.client if self.demo else None)
         if form.result:
             self.refresh(lambda api: api.reserve(form.result))
 
@@ -374,21 +452,30 @@ class Dashboard:
 
 
 class ReserveDialog(simpledialog.Dialog):
-    def __init__(self, parent, inventory):
+    def __init__(self, parent, inventory, practice=None):
+        self.practice = practice
         self.inventory, self.fields = inventory, {}
-        super().__init__(parent, "Новый резерв")
+        super().__init__(parent, "Новый резерв · Демо" if practice else "Новый резерв")
 
     def body(self, parent):
-        ttk.Label(parent, text="Номер заказа  ·  Например, WEB-108").pack(fill="x", pady=(8, 3))
-        self.key = ttk.Entry(parent)
+        self.configure(background="white")
+        parent.configure(background="white", padx=14, pady=5)
+        entry_font = ttk.Style(self).lookup(".", "font")
+        ttk.Label(
+            parent, text="Номер заказа" if self.practice else "Номер заказа  ·  Например, WEB-109"
+        ).pack(fill="x", pady=(8, 3))
+        self.key = ttk.Entry(parent, font=entry_font)
         self.key.pack(fill="x")
-        ttk.Label(parent, text="Количество по позициям", style="Caption.TLabel").pack(
-            fill="x", pady=(16, 5)
-        )
+        if self.practice:
+            self.key.insert(0, self.practice.next_id())
+        ttk.Label(
+            parent,
+            text="Количество к резерву  ·  Ненужные поля оставьте пустыми",
+            style="Caption.TLabel",
+        ).pack(fill="x", pady=(16, 5))
         box = tk.Canvas(
             parent,
-            width=570,
-            height=min(365, 42 * len(self.inventory)),
+            width=610,
             highlightthickness=0,
             bg="white",
         )
@@ -405,14 +492,21 @@ class ReserveDialog(simpledialog.Dialog):
             ttk.Label(rows, text=f"{sku}    {item['name']}", width=34, anchor="w").grid(
                 row=i, column=0, sticky="ew", padx=5
             )
-            ttk.Label(rows, text=f"из {item['available']}", style="Caption.TLabel").grid(
-                row=i, column=2, padx=4
-            )
-            field = ttk.Entry(rows, width=8)
+            ttk.Label(
+                rows,
+                text=f"Доступно {item['available']}",
+                style="Caption.TLabel",
+                foreground=MUTED if item["available"] else WARN,
+            ).grid(row=i, column=2, padx=4, sticky="w")
+            field = ttk.Entry(rows, width=8, font=entry_font)
             field.grid(row=i, column=1, pady=6)
+            if self.practice and sku == "MIC-01" and item["available"]:
+                field.insert(0, "1")
             field.bind("<FocusIn>", lambda e: self.reveal(box, e.widget, rows))
             self.fields[sku] = field
         rows.columnconfigure(0, weight=1)
+        rows.update_idletasks()
+        box.configure(height=min(345, rows.winfo_reqheight()))
         return self.key
 
     @staticmethod
@@ -433,10 +527,13 @@ class ReserveDialog(simpledialog.Dialog):
 
     def validate(self):
         try:
-            self.result = order_lines(
+            order = order_lines(
                 self.key.get().strip().upper(),
                 {sku: entry.get().strip() for sku, entry in self.fields.items()},
             )
+            if self.practice:
+                self.practice.check(order)
+            self.result = order
         except ClientError as error:
             messagebox.showwarning("Проверьте данные", str(error), parent=self)
             return False
@@ -456,6 +553,17 @@ def main():
             raise RuntimeError("Неверный расчёт остатков")
         if len(dashboard.stock.get_children()) != 6 or not dashboard.selected():
             raise RuntimeError("Ошибка загрузки таблиц")
+        dashboard.refresh(lambda api: api.finish("WEB-108", "cancel"))
+        order = order_lines("WEB-109", {"MIC-01": "1"})
+        dashboard.refresh(lambda api: api.reserve(order))
+        dashboard.refresh(lambda api: api.finish("WEB-109", "ship"))
+        if [m.get() for m in dashboard.metric] != ["48", "4", "44", "1"]:
+            raise RuntimeError("Ошибка учёта после отгрузки")
+        expired = dict(dashboard.selected(), status="expired")
+        dashboard.render(dashboard.inventory, [expired])
+        root.update()
+        if any(button.instate(["!disabled"]) for button in (dashboard.cancel, dashboard.ship)):
+            raise RuntimeError("Истёкший резерв доступен для изменения")
         root.destroy()
         return
     if not dashboard.demo:

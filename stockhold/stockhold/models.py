@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 
 Code = Annotated[str, StringConstraints(pattern=r"^[A-Z0-9][A-Z0-9_-]{0,39}$")]
 Quantity = Annotated[int, Field(strict=True, gt=0, le=1_000_000)]
-Status = Literal["reserved", "shipped", "cancelled"]
+Status = Literal["reserved", "shipped", "cancelled", "expired"]
 
 
 class Input(BaseModel):
@@ -52,6 +52,13 @@ class Line(Input):
 
 class Order(Input):
     order_id: Code
+    ttl_seconds: int | None = Field(
+        default=None,
+        strict=True,
+        ge=1,
+        le=86_400,
+        description="Срок резерва в секундах. Без значения срок не ограничен.",
+    )
     lines: list[Line] = Field(min_length=1, max_length=100)
 
     @field_validator("lines")
@@ -70,6 +77,8 @@ class Reservation(BaseModel):
     status: Status
     created_at: datetime
     updated_at: datetime
+    ttl_seconds: int | None
+    expires_at: datetime | None
 
 
 class Reservations(BaseModel):
@@ -83,3 +92,29 @@ class Event(BaseModel):
 
 class History(BaseModel):
     items: list[Event]
+
+
+class Dashboard(BaseModel):
+    inventory: list[Item]
+    orders: list[Reservation]
+
+
+class Discrepancy(BaseModel):
+    sku: str
+    on_hand: int
+    reserved: int
+    expected_on_hand: int
+    expected_reserved: int
+
+
+class Audit(BaseModel):
+    items: list[Discrepancy]
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorResponse(BaseModel):
+    detail: ErrorDetail

@@ -10,13 +10,24 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, 
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from . import models, service
+from . import models, reports, service
 from .database import connect
 
 bearer = HTTPBearer(auto_error=False)
 Limit = Annotated[int, Query(ge=1, le=200)]
 Offset = Annotated[int, Query(ge=0)]
 logger = logging.getLogger(__name__)
+
+
+def error(description: str) -> dict:
+    return {"model": models.ErrorResponse, "description": description}
+
+
+NOT_FOUND = {404: error("Заказ или артикул не найден")}
+WRITE_ERRORS = {
+    403: error("Ключ разрешает только чтение"),
+    409: error("Конфликт с текущим состоянием склада или документа"),
+}
 
 
 def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
@@ -31,7 +42,7 @@ def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
 
     app = FastAPI(
         title="StockHold",
-        version="1.0.0",
+        version="1.1.0",
         description="Резервирование товаров на одном складе.",
     )
 
@@ -62,7 +73,11 @@ def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
 
     # Complete the commit before sending an HTTP success response.
     Db = Annotated[psycopg.Connection, Depends(transaction, scope="function")]
-    router = APIRouter(prefix="/v1", dependencies=[Depends(authorize)])
+    router = APIRouter(
+        prefix="/v1",
+        dependencies=[Depends(authorize)],
+        responses={401: error("Неверный ключ доступа"), 503: error("База временно недоступна")},
+    )
 
     @app.exception_handler(service.Rejected)
     async def rejected(_request: Request, exc: service.Rejected):
@@ -91,22 +106,57 @@ def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
             raise HTTPException(503, "Схема базы ещё не создана")
         return {"status": "ok"}
 
-    @router.post("/receipts", status_code=201, responses={200: {"model": models.ReceiptResult}})
+    @router.post(
+        "/receipts",
+        status_code=201,
+        responses={200: {"model": models.ReceiptResult}, **WRITE_ERRORS},
+    )
     def receive(data: models.Receipt, response: Response, db: Db) -> models.ReceiptResult:
         """Принять партию. Повтор с тем же receipt_id не увеличивает остаток."""
         receipt, new = service.receive(db, data)
         response.status_code = 201 if new else 200
         return receipt
 
+    @router.get("/dashboard", responses={409: error("Превышен лимит окна склада")})
+    def dashboard(db: Db) -> models.Dashboard:
+        """Получить остатки и заказы на один момент времени."""
+        return reports.dashboard(db)
+
+    @router.get("/audit")
+    def audit(db: Db, limit: Limit = 100, offset: Offset = 0) -> models.Audit:
+        """Сравнить остатки с документами. При успешной сверке список пуст."""
+        return {"items": reports.discrepancies(db, limit, offset)}
+
     @router.get("/inventory")
     def inventory(db: Db, limit: Limit = 100, offset: Offset = 0) -> models.Inventory:
         return {"items": service.inventory(db, limit, offset)}
 
-    @router.get("/inventory/{sku}")
+    @router.get("/inventory/{sku}", responses=NOT_FOUND)
     def get_item(sku: models.Code, db: Db) -> models.Item:
         return service.get_item(db, sku)
 
-    @router.post("/reservations", status_code=201, responses={200: {"model": models.Reservation}})
+    @router.post(
+        "/reservations",
+        status_code=201,
+        responses={
+            200: {"model": models.Reservation, "description": "Повтор существующего заказа"},
+            **NOT_FOUND,
+            **WRITE_ERRORS,
+            409: {
+                **error("Недостаточно товара или номер уже занят другим заказом"),
+                "content": {
+                    "application/json": {
+                        "example": {
+                            "detail": {
+                                "code": "insufficient_stock",
+                                "message": "MIC-01 — доступно 0, запрошено 1",
+                            }
+                        }
+                    }
+                },
+            },
+        },
+    )
     def reserve(data: models.Order, response: Response, db: Db) -> models.Reservation:
         """Зарезервировать все позиции заказа. Повторный запрос вернёт текущее состояние."""
         result, new = service.reserve(db, data)
@@ -123,20 +173,20 @@ def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
     ) -> models.Reservations:
         return {"items": service.orders(db, limit, offset, status)}
 
-    @router.get("/reservations/{order_id}")
+    @router.get("/reservations/{order_id}", responses=NOT_FOUND)
     def reservation(order_id: models.Code, db: Db) -> models.Reservation:
         return service.get_order(db, order_id)
 
-    @router.get("/reservations/{order_id}/events")
+    @router.get("/reservations/{order_id}/events", responses=NOT_FOUND)
     def history(order_id: models.Code, db: Db) -> models.History:
         return {"items": service.events(db, order_id)}
 
-    @router.post("/reservations/{order_id}/cancel")
+    @router.post("/reservations/{order_id}/cancel", responses={**NOT_FOUND, **WRITE_ERRORS})
     def cancel(order_id: models.Code, db: Db) -> models.Reservation:
         """Освободить резерв без списания товара."""
         return service.finish(db, order_id, "cancelled")
 
-    @router.post("/reservations/{order_id}/ship")
+    @router.post("/reservations/{order_id}/ship", responses={**NOT_FOUND, **WRITE_ERRORS})
     def ship(order_id: models.Code, db: Db) -> models.Reservation:
         """Снять резерв и списать товар со склада в одной транзакции."""
         return service.finish(db, order_id, "shipped")
