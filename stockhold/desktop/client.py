@@ -9,36 +9,23 @@ from tkinter import messagebox, simpledialog, ttk
 
 from sample import Practice
 from transport import Client, ClientError, order_lines
+from widgets import (
+    ALL,
+    BG,
+    INK,
+    LIGHT,
+    MUTED,
+    STATUS,
+    STROKE,
+    TEAL,
+    WARN,
+    AuditDialog,
+    OrderDetails,
+    table,
+    visible_orders,
+)
 
-BG, INK, MUTED = "#f3f6f9", "#12263b", "#52677c"
-TEAL, LIGHT, STROKE, WARN = "#007967", "#e2f5f0", "#d8e1e8", "#a14412"
-STATUS = {
-    "reserved": "В резерве",
-    "cancelled": "Отменён",
-    "shipped": "Отгружен",
-    "expired": "Истёк",
-}
-
-
-def table(parent, columns, height):
-    frame = tk.Frame(parent, bg="white", highlightbackground=STROKE, highlightthickness=1)
-    frame.pack(fill="both", expand=True)
-    view = ttk.Treeview(
-        frame, columns=[c[0] for c in columns], show="headings", selectmode="browse", height=height
-    )
-    scroll = ttk.Scrollbar(frame, command=view.yview)
-    scroll.pack(side="right", fill="y")
-    view.configure(yscrollcommand=scroll.set)
-    view.pack(fill="both", expand=True)
-    for key, title, width, align in columns:
-        view.heading(key, text=title, anchor=align)
-        view.column(key, width=width, minwidth=60, anchor=align)
-    view.tag_configure("odd", background="#f7fafc")
-    view.tag_configure("reserved", foreground=TEAL)
-    view.tag_configure("cancelled", foreground=MUTED)
-    view.tag_configure("empty", foreground=WARN)
-    view.tag_configure("expired", foreground=WARN)
-    return view
+DURATIONS = {"Бессрочно": None, "1 минута": 60, "15 минут": 900, "30 минут": 1800, "1 час": 3600}
 
 
 class Dashboard:
@@ -168,6 +155,9 @@ class Dashboard:
             foreground=[("disabled", "white")],
         )
         style("TCombobox", padding=5, arrowsize=13, bordercolor=STROKE)
+        if hasattr(self, "search"):
+            self.search.configure(font=font(14))
+            self.states.configure(font=font(14))
         self.style.map("TCombobox", fieldbackground=[("readonly", "white")])
         style("Treeview", rowheight=round(32 * scale), borderwidth=0, fieldbackground="white")
         style(
@@ -241,6 +231,7 @@ class Dashboard:
         title.pack(fill="x", pady=(0, 6))
         ttk.Label(title, text="Остатки", style="Section.TLabel").pack(side="left")
         ttk.Label(title, textvariable=self.status, style="Note.TLabel").pack(side="right")
+        self.audit = ttk.Button(title, text="Сверить остатки", command=self.audit_stock)
         self.stock = table(
             stock,
             [
@@ -263,6 +254,30 @@ class Dashboard:
             controls, text="Снять резерв", command=lambda: self.finish("cancel")
         )
         self.cancel.pack(side="right", padx=8)
+        self.filters = ttk.Frame(controls, style="Filters.TFrame")
+        self.style.configure("Filters.TFrame", background=BG)
+        ttk.Label(self.filters, text="№", style="Note.TLabel").pack(side="left")
+        self.query = tk.StringVar()
+        self.search = ttk.Entry(
+            self.filters, textvariable=self.query, width=12, font=self.style.lookup(".", "font")
+        )
+        self.search.pack(side="left", padx=(3, 8))
+        self.filter_status = tk.StringVar(value=ALL)
+        self.states = ttk.Combobox(
+            self.filters,
+            textvariable=self.filter_status,
+            font=self.style.lookup(".", "font"),
+            width=12,
+            state="readonly",
+            values=(ALL, *STATUS.values()),
+        )
+        self.states.pack(side="left")
+        self.count = ttk.Label(self.filters, style="Note.TLabel")
+        self.count.pack(side="left", padx=8)
+        self.search.bind("<Escape>", self.clear_filters)
+        self.root.bind("<Control-f>", self.find)
+        self.query.trace_add("write", self.filter_changed)
+        self.filter_status.trace_add("write", self.filter_changed)
         self.listing = table(
             orders,
             [
@@ -280,9 +295,28 @@ class Dashboard:
     def selected(self):
         return self.orders.get(next(iter(self.listing.selection()), None))
 
+    def audit_stock(self):
+        if self.client and not self.demo and not self.busy:
+            AuditDialog(self.root, self.client)
+
+    def find(self, event):
+        if not self.demo and not self.busy:
+            self.search.focus_set()
+            self.search.selection_range(0, "end")
+
+    def clear_filters(self, event=None):
+        self.query.set("")
+        self.filter_status.set(ALL)
+
+    def filter_changed(self, *_):
+        self.show_orders(self.selected())
+        self.enabled()
+
     def details(self, event):
         order = self.selected()
-        if order:
+        if order and not self.demo:
+            OrderDetails(self.root, order, self.inventory)
+        elif order:
             messagebox.showinfo(
                 order["order_id"],
                 STATUS[order["status"]]
@@ -290,10 +324,9 @@ class Dashboard:
                 + "\n".join(f"{r['sku']}  ×  {r['quantity']}" for r in order["lines"]),
             )
 
-    def render(self, inventory, orders):
+    def render(self, inventory, orders, *, select_id=None):
         self.inventory, self.orders = inventory, {r["order_id"]: r for r in orders}
         self.stock.delete(*self.stock.get_children())
-        self.listing.delete(*self.listing.get_children())
         totals = [
             sum(p[field] for p in inventory) for field in ("on_hand", "reserved", "available")
         ]
@@ -317,6 +350,15 @@ class Dashboard:
                     item["available"],
                 ),
             )
+        if not self.demo:
+            self.audit.pack(side="left", padx=(12, 0))
+            self.filters.pack(side="left", padx=(12, 0), fill="x", expand=True)
+        self.show_orders(self.orders.get(select_id))
+
+    def show_orders(self, selection):
+        self.listing.delete(*self.listing.get_children())
+        orders = visible_orders(self.orders.values(), self.query.get(), self.filter_status.get())
+        self.count.configure(text=f"{len(orders)} из {len(self.orders)}")
         for i, order in enumerate(orders):
             lines = order["lines"]
             state, key = order["status"], order["order_id"]
@@ -328,8 +370,15 @@ class Dashboard:
                 tags=(state, "odd" if i % 2 else "even"),
                 values=(key, summary, STATUS[state], sum(r["quantity"] for r in lines)),
             )
-        if orders:
-            self.listing.selection_set(orders[0]["order_id"])
+        # Only the offline walkthrough auto-selects the first row. A new order
+        # arriving while the operator refreshes must never receive their click.
+        if self.demo and orders:
+            selection = orders[0]
+        if selection and self.listing.exists(selection["order_id"]):
+            key = selection["order_id"]
+            self.listing.selection_set(key)
+            self.listing.focus(key)
+            self.listing.see(key)
 
     def enabled(self):
         can_use = not self.busy
@@ -339,6 +388,9 @@ class Dashboard:
         self.add.configure(
             state="normal" if can_use and self.client and self.inventory else "disabled"
         )
+        self.audit.configure(state="normal" if can_use and self.client else "disabled")
+        self.search.configure(state="normal" if can_use else "disabled")
+        self.states.configure(state="readonly" if can_use else "disabled")
         for action in (self.ship, self.cancel):
             allowed = can_use and self.client and active and active["status"] == "reserved"
             action.configure(state="normal" if allowed else "disabled")
@@ -350,12 +402,14 @@ class Dashboard:
         if value and value.strip():
             self.refresh(key=value.strip())
 
-    def refresh(self, mutation=None, *, key=None):
+    def refresh(self, mutation=None, *, key=None, operation="", order_id=None):
         if self.busy:
             return
         if self.demo and key is None:
             self.practice_action(mutation)
             return
+        previous = self.selected() if key is None and not self.demo else None
+        selected = order_id or (previous["order_id"] if previous else None)
         key = self.key if key is None else key
         if not key:
             self.sign_in()
@@ -366,24 +420,28 @@ class Dashboard:
         result = Queue()
 
         def request():
+            rejected = False
+            notice = f"{operation} · {order_id}. " if mutation else ""
             try:
                 connection = Client(key)
-                notice = ""
                 if mutation:
                     try:
                         order = mutation(connection)
-                        notice = f"Заказ {order['order_id']} — {STATUS[order['status']].lower()}"
+                        notice = f"Заказ {order['order_id']} — {STATUS[order['status']].lower()}. "
                     except ClientError as exc:
-                        notice = str(exc)
-                result.put((connection, connection.snapshot(), notice))
+                        rejected = True
+                        notice += f"{exc} "
+                result.put((connection, connection.snapshot(), notice.strip(), rejected))
             except ClientError as exc:
-                result.put((None, None, str(exc)))
+                message = str(exc)
+                warning = notice.strip() if message in notice else notice + message
+                result.put((None, None, warning, True))
             except Exception:
-                result.put((None, None, "Не удалось прочитать ответ сервера."))
+                result.put((None, None, notice + "Не удалось прочитать ответ сервера.", True))
 
         def poll():
             try:
-                connection, data, notice = result.get_nowait()
+                connection, data, notice, rejected = result.get_nowait()
             except Empty:
                 self.root.after(60, poll)
                 return
@@ -394,10 +452,14 @@ class Dashboard:
                 self.mode.set("Склад")
                 self.hint.grid_remove()
                 self.reload.configure(text="Обновить", command=self.refresh)
-                self.render(*data)
+                self.render(*data, select_id=selected)
                 self.login.configure(text="Сменить ключ")
-                self.note.configure(foreground=MUTED)
-                hint = "F5   Обновить     ·     Ctrl+N   Создать резерв     ·     Enter   Состав заказа"
+                self.note.configure(foreground=WARN if rejected else MUTED)
+                if selected in self.orders and not self.listing.exists(selected):
+                    notice += " Заказ скрыт фильтром."
+                hint = (
+                    "F5   Обновить     ·     Ctrl+F   Найти заказ     ·     Enter   Состав и срок"
+                )
                 self.message.set(notice or (hint if self.orders else "Заказов пока нет"))
             elif self.demo:
                 self.note.configure(foreground=WARN)
@@ -438,17 +500,25 @@ class Dashboard:
             return
         form = ReserveDialog(self.root, self.inventory, self.client if self.demo else None)
         if form.result:
-            self.refresh(lambda api: api.reserve(form.result))
+            self.refresh(
+                lambda api: api.reserve(form.result),
+                operation="Создать резерв",
+                order_id=form.result["order_id"],
+            )
 
     def finish(self, action):
         order = self.selected()
-        if not order or order["status"] != "reserved":
+        if self.busy or not order or order["status"] != "reserved":
             return
         title = "Отгрузить заказ" if action == "ship" else "Снять резерв"
         key = order["order_id"]
-        lines = "\n".join(f"{r['sku']}  ×  {r['quantity']}" for r in order["lines"])
-        if messagebox.askyesno(title, f"{title} {key}?\n\n{lines}", default="no"):
-            self.refresh(lambda api: api.finish(key, action))
+        if self.demo:
+            lines = "\n".join(f"{r['sku']}  ×  {r['quantity']}" for r in order["lines"])
+            confirmed = messagebox.askyesno(title, f"{title} {key}?\n\n{lines}", default="no")
+        else:
+            confirmed = OrderDetails(self.root, order, self.inventory, confirm=title).result
+        if confirmed:
+            self.refresh(lambda api: api.finish(key, action), operation=title, order_id=key)
 
 
 class ReserveDialog(simpledialog.Dialog):
@@ -468,6 +538,15 @@ class ReserveDialog(simpledialog.Dialog):
         self.key.pack(fill="x")
         if self.practice:
             self.key.insert(0, self.practice.next_id())
+        else:
+            row = ttk.Frame(parent)
+            row.pack(fill="x", pady=(14, 0))
+            ttk.Label(row, text="Срок резерва").pack(side="left")
+            self.duration = ttk.Combobox(
+                row, values=tuple(DURATIONS), state="readonly", width=16, font=entry_font
+            )
+            self.duration.current(0)
+            self.duration.pack(side="left", padx=10)
         ttk.Label(
             parent,
             text="Количество к резерву  ·  Ненужные поля оставьте пустыми",
@@ -530,6 +609,7 @@ class ReserveDialog(simpledialog.Dialog):
             order = order_lines(
                 self.key.get().strip().upper(),
                 {sku: entry.get().strip() for sku, entry in self.fields.items()},
+                ttl_seconds=None if self.practice else DURATIONS[self.duration.get()],
             )
             if self.practice:
                 self.practice.check(order)
@@ -564,6 +644,18 @@ def main():
         root.update()
         if any(button.instate(["!disabled"]) for button in (dashboard.cancel, dashboard.ship)):
             raise RuntimeError("Истёкший резерв доступен для изменения")
+        dashboard.demo = False
+        dashboard.render(
+            dashboard.inventory, list(dashboard.orders.values())[::-1], select_id="WEB-109"
+        )
+        if not dashboard.selected() or dashboard.selected()["order_id"] != "WEB-109":
+            raise RuntimeError("После обновления изменился выбранный заказ")
+        dashboard.query.set("web-109")
+        if not dashboard.selected() or len(dashboard.listing.get_children()) != 1:
+            raise RuntimeError("Ошибка поиска заказа")
+        dashboard.filter_status.set(STATUS["reserved"])
+        if dashboard.selected() or dashboard.listing.get_children():
+            raise RuntimeError("Ошибка фильтра статусов")
         root.destroy()
         return
     if not dashboard.demo:

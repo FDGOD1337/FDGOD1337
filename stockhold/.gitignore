@@ -9,3 +9,5 @@ dist/
 *.spec
 *.log
 .pytest_cache/
+openapi.json
+pool-comparison.txt

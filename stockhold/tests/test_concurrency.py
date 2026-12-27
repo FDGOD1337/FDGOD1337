@@ -1,6 +1,7 @@
 """Exercise independent API instances sharing one PostgreSQL database."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from threading import Barrier
 
 from tests.support import ApiCase
@@ -19,17 +20,18 @@ class ConcurrencyTests(ApiCase):
     def race(self, *requests):
         ready = Barrier(len(requests), timeout=10)
 
-        def post(request):
+        def post(client, request):
             path, body = request
-            client = self.new_client()
-            try:
-                ready.wait()
-                return client.post(path, json=body)
-            finally:
-                client.close()
+            ready.wait()
+            return client.post(path, json=body)
 
-        with ThreadPoolExecutor(max_workers=len(requests)) as pool:
-            return list(pool.map(post, requests))
+        # Construct each independent app before the race, then run HTTP requests concurrently.
+        with ExitStack() as clients, ThreadPoolExecutor(max_workers=len(requests)) as pool:
+            sessions = [clients.enter_context(self.new_client()) for _ in requests]
+            # Resolve FastAPI's lazy routing and establish the connections before the barrier.
+            for session in sessions:
+                self.assertEqual(session.get("/v1/inventory").status_code, 200)
+            return list(pool.map(post, sessions, requests))
 
     def reserve_once(self, *orders, other_status=409):
         responses = self.race(*[(RESERVATIONS, body) for body in orders])

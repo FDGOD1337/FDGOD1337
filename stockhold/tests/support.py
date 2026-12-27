@@ -35,8 +35,7 @@ class ApiCase(unittest.TestCase):
         self.dsn = self.enterContext(isolated_dsn())
         self.operator = secrets.token_urlsafe(32)
         self.viewer = secrets.token_urlsafe(32)
-        self.client = self.new_client()
-        self.addCleanup(self.client.close)
+        self.client = self.enterContext(self.new_client())
 
     def new_client(self):
         app = create_app(self.dsn, self.operator, self.viewer)

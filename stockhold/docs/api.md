@@ -1,6 +1,6 @@
 # StockHold · контракт HTTP API
 
-[Запуск сервера](../README.md) · [Скачать OpenAPI JSON](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.1.0/openapi.json) · [Маршруты FastAPI](../stockhold/api.py) · [Схемы данных](../stockhold/models.py) · [Тесты](../tests)
+[Запуск сервера](../README.md) · [Скачать OpenAPI JSON](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.2.0/openapi.json) · [Маршруты FastAPI](../stockhold/api.py) · [Схемы данных](../stockhold/models.py) · [Тесты](../tests)
 
 После запуска `python start.py --server-only` API слушает `http://127.0.0.1:8000`. Описание OpenAPI доступно по пути `/openapi.json`. Интерактивная документация FastAPI доступна по `/docs`. Для обычной работы достаточно оконного клиента.
 
@@ -105,5 +105,7 @@ ruff format --check .
 python -m pytest -q tests
 python -m unittest discover -s desktop -v
 ```
+
+Для [сравнения версий](measurement.md) нужны отдельный кластер PostgreSQL и тестовая роль с правом создания баз. Этот сценарий запускается в CI отдельно от pytest.
 
 Изолированная проверка окна требует Tk и графического сеанса. Выполните `python desktop/client.py --self-test`. Для проверки сервера с двумя процессами и восемью HTTP-клиентами есть [race.py](../race.py).
