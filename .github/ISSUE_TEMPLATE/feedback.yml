@@ -11,6 +11,7 @@ body:
     attributes:
       label: Какую программу вы пробовали?
       options:
+        - StockHold
         - TutorCRM
         - ExcelMaster
         - DocFlow
