@@ -1,8 +1,12 @@
-# Автоматизация для бизнеса
+# Илья Карпов · автоматизация для бизнеса
 
 Могу разово обработать файлы или разработать программу для регулярной работы, от сверки прайсов до учёта занятий. Ниже пять примеров на вымышленных данных. Чтобы посмотреть результаты, устанавливать программы не нужно.
 
-[Профиль и исходный код](https://github.com/FDGOD1337) · [Описать задачу публично](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml)
+[Профиль](https://github.com/FDGOD1337) · [Описать задачу публично](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml)
+
+[Сверка прайсов](#сверить-прайс-поставщика-с-каталогом) · [Акты Word](#подготовить-акты-из-таблицы) · [Фотографии](#привести-фотографии-к-одному-размеру) · [Имена файлов](#переименовать-файлы-по-правилам-каталога) · [Занятия и оплаты](#вести-расписание-и-оплаты-занятий)
+
+Все программы работают на Windows x64 без установленного Python. В четырёх утилитах нажмите «Проверить на примере» и выберите папку. В TutorCRM при первом запуске открывается демонстрационная база.
 
 ## Сверить прайс поставщика с каталогом
 
@@ -24,11 +28,11 @@
   </picture>
 </a>
 
-**[Скачать готовый отчёт XLSX](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx)** · [ExcelMaster](https://github.com/FDGOD1337/excelmaster)
+**[Скачать готовый отчёт XLSX](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx)** · [ExcelMaster](https://github.com/FDGOD1337/excelmaster) · [Скачать ExcelMaster.exe](https://github.com/FDGOD1337/excelmaster/releases/latest/download/ExcelMaster.exe)
 
 ## Подготовить акты из таблицы
 
-В [таблице CSV](https://github.com/FDGOD1337/docflow/blob/main/examples/data.csv) три строки. Из каждого набора данных получается отдельный документ Word. В первом акте на месте поля `{{amount}}` стоит 2600. Если два документа получили одинаковый номер, программа остановится до сохранения партии.
+В [таблице CSV](https://github.com/FDGOD1337/docflow/blob/main/examples/data.csv) три строки. Из каждого набора данных получается отдельный документ Word. В первом акте на месте поля `{{amount}}` стоит 2600. Если два документа получили одинаковый номер или имя последнего акта уже занято, программа остановится до сохранения партии.
 
 <a href="https://github.com/FDGOD1337/docflow">
   <picture>
@@ -37,11 +41,11 @@
   </picture>
 </a>
 
-**[Сравнить шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) и [заполненный акт](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx)** · [DocFlow](https://github.com/FDGOD1337/docflow)
+**[Сравнить шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) и [заполненный акт](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx)** · [DocFlow](https://github.com/FDGOD1337/docflow) · [Скачать DocFlow.exe](https://github.com/FDGOD1337/docflow/releases/latest/download/DocFlow.exe)
 
 ## Привести фотографии к одному размеру
 
-Для карточек товара нужны квадратные PNG. Снимок 1600 × 800 помещается на белый холст 1000 × 1000 с полями от 80 пикселей. Изображение займёт 840 × 420 пикселей без обрезки. Ошибки обработки видны в CSV.
+Для карточек товара нужны квадратные PNG. Снимок 1600 × 800 помещается на белый холст 1000 × 1000 с полями от 80 пикселей. Изображение займёт 840 × 420 пикселей без обрезки. Если из 25 файлов один повреждён, остальные 24 можно получить сразу. Имя проблемного файла и причину ошибки видно в CSV.
 
 <a href="https://github.com/FDGOD1337/photobatch">
   <picture>
@@ -50,11 +54,11 @@
   </picture>
 </a>
 
-[Как работает PhotoBatch](https://github.com/FDGOD1337/photobatch)
+**[Сравнить до и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png)** · [PhotoBatch](https://github.com/FDGOD1337/photobatch) · [Скачать PhotoBatch.exe](https://github.com/FDGOD1337/photobatch/releases/latest/download/PhotoBatch.exe)
 
 ## Переименовать файлы по правилам каталога
 
-Перед изменением имён можно посмотреть план. Например, `camera-01.png` станет `product_0101.png`. Если имя занято, программа сообщит о конфликте. Для каждой операции сохраняется отдельный журнал.
+Перед изменением имён можно посмотреть план. Например, `camera-01.png` станет `product_0101.png`. Если имя занято, программа сообщит о конфликте. Нумерация следует порядку имён в предпросмотре. Числа сравниваются как текст, поэтому `10.jpg` идёт раньше `2.jpg`. Программа записывает план в CSV до начала работы. Для первой проверки используйте копии файлов на диске NTFS.
 
 <a href="https://github.com/FDGOD1337/filepilot">
   <picture>
@@ -63,13 +67,15 @@
   </picture>
 </a>
 
-**[Посмотреть пример журнала](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv)** · [FilePilot](https://github.com/FDGOD1337/filepilot)
+**[Посмотреть пример журнала](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv)** · [FilePilot](https://github.com/FDGOD1337/filepilot) · [Скачать FilePilot.exe](https://github.com/FDGOD1337/filepilot/releases/latest/download/FilePilot.exe)
 
 ## Вести расписание и оплаты занятий
 
 В [календаре TutorCRM](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/month.png) репетитор видит расписание на месяц. Если ученик просит перенести один урок, остальные встречи серии остаются на своих местах. Стоимость можно задать за занятие или [рассчитать по часовой ставке](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/hourly.png).
 
 **Сколько осталось получить за декабрь?** На вымышленных данных ниже репетитор провёл три занятия за 3 ч 30 мин. Начислено 4 000 ₽, поступило 3 000 ₽. В строке «Лев А.» видно, откуда взялся долг в 1 000 ₽. За урок стоимостью 1 500 ₽ ученик заплатил 500 ₽.
+
+В расписании осталось пять уроков на 6 000 ₽. Вместе с уже проведёнными это даёт прогноз 10 000 ₽ за декабрь. Если занятие отменится, его стоимость уйдёт из прогноза.
 
 Если остаток поступит в январе, он попадёт в январские поступления и погасит долг за декабрьский урок. Ошибку в сумме или дате можно [исправить в платежах](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/payments.png). Данные хранятся на компьютере репетитора.
 
@@ -80,10 +86,12 @@
   </picture>
 </a>
 
-**[Скачать отчёт Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx)** · [Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe) · [Версия 2.4.1](https://github.com/FDGOD1337/tutorcrm/releases/tag/v2.4.1) · [Пример расписания в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [TutorCRM](https://github.com/FDGOD1337/tutorcrm)
+**[Скачать отчёт Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx)** · [Скачать TutorCRM.exe](https://github.com/FDGOD1337/tutorcrm/releases/latest/download/TutorCRM.exe) · [Релиз](https://github.com/FDGOD1337/tutorcrm/releases/latest) · [Пример расписания в веб-версии](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/schedule.png) · [TutorCRM](https://github.com/FDGOD1337/tutorcrm)
 
 ## Как оценить вашу задачу
 
 Достаточно описать исходные файлы, примерный объём и желаемый результат на двух-трёх вымышленных строках. Полезно добавить один спорный случай, например повторный артикул. По нему договоримся, что программа должна сделать и как будем проверять результат.
 
 Если вы нашли меня на бирже, напишите в чате заказа. На GitHub можно [оставить публичную заявку](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml). Не публикуйте персональные данные, рабочие файлы и ключи доступа.
+
+Уже попробовали программу? [Оставьте отзыв](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=feedback.yml). Особенно полезны примеры того, где пришлось что-то доделывать вручную.

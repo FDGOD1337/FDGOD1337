@@ -1,0 +1,37 @@
+name: Оставить отзыв о программе
+description: Расскажите, какую задачу решали, что получилось и чего не хватило.
+title: "[Отзыв] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Ваш отзыв будет виден всем.** Для примера используйте вымышленные данные. Не добавляйте рабочие документы, базы учеников, контакты или снимки экрана с личными данными.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Какую программу вы пробовали?
+      options:
+        - TutorCRM
+        - ExcelMaster
+        - DocFlow
+        - PhotoBatch
+        - FilePilot
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия программы и операционная система
+      placeholder: 2.4.1, Windows 11
+  - type: textarea
+    id: experience
+    attributes:
+      label: Какую задачу решали и что получилось?
+      placeholder: Что помогло в работе, где возникла трудность и какого результата ожидали?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Как повторить ситуацию?
+      description: Если заметили ошибку, опишите действия и приведите небольшой вымышленный пример.
