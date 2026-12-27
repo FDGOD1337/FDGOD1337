@@ -1,46 +1,46 @@
 # Илья Карпов · Python-разработчик
 
-Разрабатываю серверные API и приложения для Windows. Ищу позицию **Junior Python Developer** и беру заказы по автоматизации. Учусь на факультете КНиИТ СГУ.
+Ищу позицию **Junior Python Developer**. Разрабатываю серверные приложения на FastAPI и Django, работаю с PostgreSQL и SQLite. Для заказчиков автоматизирую работу с таблицами, документами и файлами. Учусь на факультете КНиИТ СГУ.
 
-**Python · FastAPI · Django · PostgreSQL · SQLite · Docker · GitHub Actions**
+**[Резюме (PDF)](https://github.com/FDGOD1337/FDGOD1337/blob/main/Ilya-Karpov-Python.pdf)** · [Код и тесты](https://github.com/FDGOD1337/FDGOD1337/blob/main/ENGINEERING.md) · [Для заказчиков](https://github.com/FDGOD1337/FDGOD1337/blob/main/SERVICES.md) · [Предложить вакансию](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=job.yml)
 
-**[Код и 128 тестов](https://github.com/FDGOD1337/FDGOD1337/blob/main/ENGINEERING.md)** · **[Примеры для заказчиков](https://github.com/FDGOD1337/FDGOD1337/blob/main/SERVICES.md)** · [Предложить вакансию](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=job.yml)
+## [StockHold](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · восемь заказов на последний микрофон
 
-## [StockHold](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · резервирование товаров
+Два процесса FastAPI принимают восемь заказов одновременно. **Один покупатель получает резерв, семь — отказ.** После отмены микрофон снова доступен. [Результат проверки в Docker](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52154054703) можно посмотреть без установки.
 
-На складе остался один микрофон. Восемь покупателей одновременно оформляют заказ. В [проверке через HTTP](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/race.py) один запрос получает `201`, остальные семь — `409`. После отмены товар снова доступен.
+В PostgreSQL блокирую товары в порядке артикулов и записываю весь заказ одной транзакцией. Повтор запроса не удваивает резерв. Когда время на оплату истекает, фоновый процесс возвращает товар в продажу.
 
-Реализовал REST API на FastAPI, блокировку строк в PostgreSQL и защиту от повторного списания. Два процесса сервера работают с одной базой. Для оператора склада сделал отдельное окно.
-
-[Код транзакций](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/stockhold/service.py) · [Параллельные тесты](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/tests/test_concurrency.py) · [Проверка в Docker](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52151341591) · [Клиент Windows и сервер](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.0.0)
+[Транзакции](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/stockhold/service.py) · [Тесты на PostgreSQL](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/tests/test_warehouse.py) · [Контракт API](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md) · [Релиз с сервером](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.1.0)
 
 <a href="https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold">
-  <img src="https://raw.githubusercontent.com/FDGOD1337/FDGOD1337/main/stockhold/docs/desktop.png" width="830" alt="StockHold. Микрофон MIC-01 уже в резерве заказа WEB-108, доступный остаток равен нулю.">
+  <img src="https://raw.githubusercontent.com/FDGOD1337/FDGOD1337/main/media/stockhold.gif" width="760" alt="Сотрудник склада снимает резерв WEB-108, оформляет WEB-109 и отгружает микрофон. Остаток уменьшается с 49 до 48 единиц.">
 </a>
 
-## [TutorCRM](https://github.com/FDGOD1337/tutorcrm) · расписание и учёт оплат
+[Попробовать на Windows x64 (.exe)](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.1.0/StockHold.exe) · В демо можно отменить резерв и отгрузить товар без установки сервера.
 
-В демонстрационной базе у репетитора три декабрьских занятия на **4 000 ₽**, а поступило **3 000 ₽**. Из [истории ученика](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/history.png) видно, что Лев внёс 500 ₽ за урок стоимостью 1 500 ₽. Если он доплатит в январе, долг за декабрь закроется, а платёж попадёт в январские поступления.
+## [Блогикум](https://github.com/FDGOD1337/django-sprint4) · два SQL-запроса на страницу
 
-[Итоги за месяц](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/period.png) · [Календарь](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/month.png) · [Отчёт Excel](https://github.com/FDGOD1337/tutorcrm/raw/main/docs/TutorCRM-example.xlsx) · [Версия для Windows](https://github.com/FDGOD1337/tutorcrm/releases/latest) · [Исходный код API](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/api.py)
+В учебном проекте на Django сделал ленту с отложенными публикациями и правами авторов. Для одной и десяти записей с авторами, категориями и числом комментариев нужны **два запроса к БД**. Один считает записи для пагинации, второй получает данные для всей страницы.
 
-Окно PySide6 и локальный API используют [общие правила работы с SQLite](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/storage.py). При долге 1 200 ₽ из двух одновременных платежей по 800 ₽ программа примет только один. [Тест проверяет ответы API и остаток в 400 ₽](https://github.com/FDGOD1337/tutorcrm/blob/79d3c8dfe272e70194588b4f1ffbda4bdb09f31d/tests/test_api.py#L133-L154).
+[Код Django ORM](https://github.com/FDGOD1337/django-sprint4/blob/main/blogicum/blog/views.py#L15-L45) · [Как измеряю запросы в pytest](https://github.com/FDGOD1337/django-sprint4/blob/main/tests/test_feed.py#L30-L45) · [Результаты тестов](https://github.com/FDGOD1337/django-sprint4/actions/runs/52153443805)
 
-## Автоматизация для Windows
+## [TutorCRM](https://github.com/FDGOD1337/tutorcrm) · оплата занятий без переплат
 
-| Проект | Что проверяю на демонстрационных данных | Результат |
-| --- | --- | --- |
-| [ExcelMaster](https://github.com/FDGOD1337/excelmaster) | Два прайса по 10 000 строк. После 5 000 обновлений сверяю каждый артикул и цену | [Пример XLSX](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx) |
-| [DocFlow](https://github.com/FDGOD1337/docflow) | Заполняю 100 актов из CSV и сверяю текст и таблицу в каждом DOCX | [Шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) → [Акт](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx) |
-| [PhotoBatch](https://github.com/FDGOD1337/photobatch) | Из 25 файлов получаю 24 квадратных PNG и запись о повреждённом JPEG в отчёте | [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png) |
-| [FilePilot](https://github.com/FDGOD1337/filepilot) | Дважды переименовываю 500 файлов и сверяю содержимое с планом и журналом | [Пример CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv) |
+Репетитору должны 1 200 ₽. Если в двух окнах одновременно отправить через API по 800 ₽, приложение учтёт один платёж. Остаток долга составит **400 ₽**. Для этого проверка долга и запись платежа выполняются в одной транзакции SQLite.
 
-Оконные клиенты для Windows можно посмотреть без браузера и установки Python. Для работы StockHold с заказами нужен сервер. [Проверки на Windows и Linux](https://github.com/FDGOD1337/FDGOD1337/blob/main/ENGINEERING.md#проверки-на-windows-и-linux) · [Как повторить проверки](https://github.com/FDGOD1337/FDGOD1337/blob/main/ENGINEERING.md)
+[Тест двух платежей](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_api.py#L133-L154) · [Календарь](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/month.png) · [Итоги за месяц](https://github.com/FDGOD1337/tutorcrm/blob/main/docs/period.png) · [Приложение для Windows](https://github.com/FDGOD1337/tutorcrm/releases/latest)
 
-**Django** · В учебном [Блогикуме](https://github.com/FDGOD1337/django-sprint4) реализовал [отложенную публикацию, проверку прав автора и подсчёт комментариев через ORM](https://github.com/FDGOD1337/django-sprint4/blob/f5c321a7e07177f712bb9e428b3d180efea29054/blogicum/blog/views.py#L17-L40).
+## Автоматизация для бизнеса
+
+- [ExcelMaster](https://github.com/FDGOD1337/excelmaster) проверен на двух прайсах по 10 000 строк. Спорные цены видны в [примере отчёта Excel](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx).
+- [DocFlow](https://github.com/FDGOD1337/docflow) заполняет 100 актов из CSV. Сравните [шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) и [готовый документ Word](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx).
+- [PhotoBatch](https://github.com/FDGOD1337/photobatch) готовит 24 фотографии для каталога и отмечает повреждённый файл в отчёте. [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png).
+- [FilePilot](https://github.com/FDGOD1337/filepilot) переименовывает 500 файлов по правилам каталога и сохраняет [журнал CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv).
+
+Для каждой задачи есть [исходные данные, результат и версия для Windows](https://github.com/FDGOD1337/FDGOD1337/blob/main/SERVICES.md). В примерах использую вымышленные данные.
 
 ## Связь
 
-[Предложить вакансию](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=job.yml) · [Обсудить задачу](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml) · [Оставить отзыв](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=feedback.yml)
+Для личной переписки ответьте на мой отклик на площадке. Формы GitHub публичные.
 
-Формы GitHub публичные. Для личной переписки ответьте на мой отклик на площадке, где мы познакомились.
+[Предложить вакансию](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=job.yml) · [Обсудить задачу](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=project.yml) · [Оставить отзыв](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=feedback.yml)

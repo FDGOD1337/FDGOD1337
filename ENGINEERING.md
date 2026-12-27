@@ -2,6 +2,8 @@
 
 [Илья Карпов](https://github.com/FDGOD1337) · [Готовые файлы и скриншоты](SERVICES.md) · [Предложить вакансию](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=job.yml)
 
+[Резюме PDF](Ilya-Karpov-Python.pdf) · [Проверки на Windows и Linux](#проверки-на-windows-и-linux) · [Исправления с примерами](#исправления-с-примерами)
+
 ## StockHold · два заказа на один остаток
 
 В [отчёте Medusa №17032](https://github.com/medusajs/medusa/issues/17032) один товар попал в корзину и поштучно, и в упаковках. На складе 10 единиц. Один покупатель резервирует 5, второму нужны 3 отдельные единицы и 2 упаковки по 2. При проверке строк по отдельности и 3, и 4 помещаются в оставшиеся 5. Для всего заказа нужно 7.
@@ -11,13 +13,30 @@
 | Что может случиться | Как проверяю решение |
 | --- | --- |
 | Два процесса получают заказы на последний товар | [Восемь HTTP-клиентов](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/race.py) одновременно обращаются к серверу. После единственного успешного резерва проверяют остаток и отмену |
-| Ответ потерялся, магазин повторил запрос | Один `order_id` с тем же составом возвращает существующий результат. [Проверяю одно событие при четырёх запросах](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/tests/test_concurrency.py) |
+| Ответ потерялся, магазин повторил запрос | Один `order_id` с тем же составом и сроком возвращает существующий результат. [Проверяю одно событие при четырёх запросах](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/tests/test_concurrency.py) |
 | Запись журнала прервалась после изменения остатка | [Тест с ошибкой БД](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/tests/test_api.py) проверяет, что заказ не появился и товар остался доступен |
 | Оператор одновременно нажал «Отгрузить» и «Снять резерв» в разных окнах | [Блокировка заказа](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/stockhold/service.py) допускает одно завершение. Проигравший запрос получает конфликт |
+| Пока окно загружало остатки, другой покупатель сделал заказ | [Два соединения](stockhold/tests/test_warehouse.py) воспроизводят покупку между двумя чтениями. В `REPEATABLE READ` виден единый снимок склада и заказов |
+| Резерв просрочен, фоновый процесс остановлен | Отгрузка проверяет срок по часам БД. После запуска [обработчик](stockhold/stockhold/expiry.py) освобождает товар. Занятые строки он пропускает через `SKIP LOCKED` |
+| Ручное изменение остатка прошло ограничения БД | [Сверка SQL](stockhold/stockhold/reports.py) пересчитывает остатки по поставкам и отгрузкам и показывает расхождения без правок данных |
 
-В [GitHub Actions](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52151341591) сервер и PostgreSQL запускаются через Docker Compose. После перезапуска API проверка на последнюю единицу повторяется. Код проверок разделён на 20 серверных и 5 клиентских тестов. Сборка Windows дополнительно запускает самопроверку EXE.
+В [прогоне StockHold 1.1.0](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52154054703) два процесса API, PostgreSQL и фоновый обработчик работают в Docker Compose. Сначала восемь клиентов соревнуются за один товар. Затем отдельный заказ истекает через секунду. После перезапуска сервера проверка читает сохранённый номер первого заказа, его статус и оба события до повторной загрузки демонстрационных данных.
 
-[Схема БД](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/sql/001_inventory.sql) · [Примеры запросов](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md) · [Воспроизвести локально](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · [Скачать сборку](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.0.0)
+```text
+8 requests | 1 x HTTP 201 | 7 x HTTP 409 | 0 available
+Reservation cancelled | 1 available
+HTTP 409 | reserved -> expired | 1 available | audit clean
+```
+
+[32 теста сервера и сценария HTTP](stockhold/tests) выполняются с pytest. Ещё [7 тестов](stockhold/desktop/test_transport.py) проверяют клиент. Упакованный EXE отдельно проходит отмену, новый резерв и отгрузку.
+
+[Схема БД](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/sql/001_inventory.sql) · [Примеры запросов](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md) · [Воспроизвести локально](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · [Скачать сборку](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.1.0)
+
+## Блогикум · сколько запросов нужно для одной страницы
+
+Наивная загрузка ленты может обращаться к базе за автором и комментариями для каждой записи. В [запросе Django ORM](https://github.com/FDGOD1337/django-sprint4/blob/main/blogicum/blog/views.py#L15-L45) я загружаю автора, категорию и место через `select_related`, а число комментариев считаю через `annotate` и `Count`.
+
+[Интеграционный тест](https://github.com/FDGOD1337/django-sprint4/blob/main/tests/test_feed.py) выполняет HTTP-запрос гостя с отрисовкой шаблона. В наборе из 10 постов есть публикации с нулём, одним и двумя комментариями. Тест проверяет счётчики и ровно два обращения к БД при одной и десяти публикациях. Отдельно проверяю, что 11 постов с одинаковой датой распределяются по двум страницам без повторов.
 
 ## TutorCRM · два одновременных платежа
 
@@ -66,6 +85,11 @@ python check_volume.py
 
 [Проверка объёма](https://github.com/FDGOD1337/excelmaster/blob/main/check_volume.py) открывает полученный XLSX и сравнивает с ожидаемыми значениями все 10 000 артикулов и цен. В этом наборе должны измениться ровно 5 000 цен.
 
+## Исправления с примерами
+
+- **[ExcelMaster, изменение №2](https://github.com/FDGOD1337/excelmaster/pull/2)**. В файле шесть товаров, но выгрузившая его программа указала диапазон только до третьей строки. Прежний импорт читал два товара. Теперь он проходит по фактическим строкам и замечает формулы даже за границей заявленного диапазона.
+- **[DocFlow, изменение №1](https://github.com/FDGOD1337/docflow/pull/1)**. Если после закрывающей кавычки были лишние цифры, из `"1200"345` в акт попадало `1200345`. Строгий разбор CSV останавливает партию до записи. Другой тест открывает готовый DOCX и проверяет название с кавычками и запятой.
+
 ## Откуда взялись сценарии
 
 Для нескольких проверок я взял ситуации из отзывов и обсуждений **других программ**. Для каждого случая зафиксировал поведение своего приложения на вымышленных данных.
@@ -78,18 +102,19 @@ python check_volume.py
 
 ## Проверки на Windows и Linux
 
-Ссылки в последнем столбце ведут на конкретные запуски GitHub Actions. В таблице каждый тест учтён один раз независимо от числа операционных систем и версий Python.
+Ссылки в последнем столбце ведут на конкретные запуски GitHub Actions. В таблице каждый тест учтён один раз независимо от числа операционных систем и версий Python. Проверки Windows-сборок в число тестов не входят.
 
 | Проект | Что проверяется | Тесты |
 | --- | --- | ---: |
-| [StockHold](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) | Резервы в PostgreSQL, права доступа, откаты, параллельные запросы и клиент | [25](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52151341591) |
+| [StockHold](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) | Резервы в PostgreSQL, права доступа, откаты, параллельные запросы и клиент | [39](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52154054703) |
+| [Блогикум](https://github.com/FDGOD1337/django-sprint4) | 26 проверок учебного проекта и 6 дополнительных проверок ленты, прав и числа SQL-запросов | [32](https://github.com/FDGOD1337/django-sprint4/actions/runs/52153443805) |
 | [TutorCRM](https://github.com/FDGOD1337/tutorcrm) | Конкурирующие запросы, расписание, архив, восстановление базы, отчёты | [52](https://github.com/FDGOD1337/tutorcrm/actions/runs/52149321455) |
-| [ExcelMaster](https://github.com/FDGOD1337/excelmaster) | Импорт двух форматов, точность цен, исключение дублей, сохранность артикулов | [19](https://github.com/FDGOD1337/excelmaster/actions/runs/52149343158) |
-| [DocFlow](https://github.com/FDGOD1337/docflow) | [Чтение 100 готовых актов и конфликт имени последнего файла](https://github.com/FDGOD1337/docflow/blob/a2c2ee00fb913004d4e5d20ebb467ff719666d12/test_app.py#L28-L59) | [11](https://github.com/FDGOD1337/docflow/actions/runs/52149343315) |
+| [ExcelMaster](https://github.com/FDGOD1337/excelmaster) | Импорт двух форматов, точность цен, исключение дублей, сохранность артикулов | [22](https://github.com/FDGOD1337/excelmaster/actions/runs/52154571605) |
+| [DocFlow](https://github.com/FDGOD1337/docflow) | [Чтение 100 готовых актов и конфликт имени последнего файла](https://github.com/FDGOD1337/docflow/blob/main/test_app.py#L29-L60) | [14](https://github.com/FDGOD1337/docflow/actions/runs/52154832441) |
 | [PhotoBatch](https://github.com/FDGOD1337/photobatch) | [Поля и размер 24 PNG, повреждённый JPEG и сохранность оригиналов](https://github.com/FDGOD1337/photobatch/blob/8510011cdb50744c8716114cc28bfcd3f83faa89/test_app.py#L22-L51) | [11](https://github.com/FDGOD1337/photobatch/actions/runs/52149308925) |
 | [FilePilot](https://github.com/FDGOD1337/filepilot) | Два прохода по 500 файлам, [сбой и конфликт при откате](https://github.com/FDGOD1337/filepilot/blob/22c079eac8fb436639b6f5ce7ad25e5e466b8d3d/test_app.py#L79-L108) | [10](https://github.com/FDGOD1337/filepilot/actions/runs/52149299828) |
 
-Для StockHold используйте [отдельные команды сервера и клиента](stockhold/docs/api.md#разработка). В остальных проектах полный набор запускается командой `python -m unittest -v` из его корня после установки зависимостей. В FilePilot для тестов достаточно стандартной библиотеки Python и файловой системы с жёсткими ссылками.
+Для StockHold используйте [отдельные команды сервера и клиента](stockhold/docs/api.md#разработка). В [Блогикуме](https://github.com/FDGOD1337/django-sprint4) выполните `python -m pytest`. В остальных проектах полный набор запускается командой `python -m unittest -v` из его корня после установки зависимостей. В FilePilot для тестов достаточно стандартной библиотеки Python и файловой системы с жёсткими ссылками.
 
 Для публикации Windows-версий использую отдельный процесс. Например, [сборка TutorCRM](https://github.com/FDGOD1337/tutorcrm/actions/runs/50962520364) проверяет настройки и действия в интерфейсе, запускает упакованный EXE на временных данных и проверяет происхождение файла. В [релизе](https://github.com/FDGOD1337/tutorcrm/releases/latest) доступны EXE и контрольная сумма SHA-256. Сертификат Windows Authenticode не используется.
 
