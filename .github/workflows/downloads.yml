@@ -1,0 +1,28 @@
+name: Portfolio downloads
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - SERVICES.md
+      - .github/check_downloads.py
+      - .github/workflows/downloads.yml
+
+permissions:
+  contents: read
+
+jobs:
+  public-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install openpyxl==3.1.5 pillow==12.3.0
+      - name: Read example files and verify release checksums without signing in
+        run: python -u .github/check_downloads.py
