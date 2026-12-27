@@ -1,0 +1,154 @@
+name: StockHold
+
+on:
+  push:
+    paths: ['stockhold/**', '.github/workflows/stockhold.yml']
+  pull_request:
+    paths: ['stockhold/**', '.github/workflows/stockhold.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: testing
+          POSTGRES_PASSWORD: isolated-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d testing"
+          --health-interval 3s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: stockhold
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - name: PostgreSQL transactions and simultaneous requests
+        env:
+          STOCKHOLD_TEST_DSN: postgresql://postgres:isolated-test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/testing
+        run: python -m unittest discover -v
+
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: stockhold
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Start the shipped Docker Compose configuration
+        run: python start.py --server-only
+      - name: Eight HTTP clients competing for one microphone
+        run: python race.py
+      - name: Restart with the same database and repeat the check
+        run: |
+          docker compose restart api
+          docker compose up -d --wait --wait-timeout 100
+          docker compose exec -T api python -m stockhold.seed
+          python race.py
+      - name: Stop the test environment
+        if: always()
+        run: docker compose down -v
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: stockhold
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Test desktop client
+        run: |
+          python -m unittest discover -s desktop -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python desktop/client.py --self-test
+      - run: python -m pip install "pyinstaller>=6.16,<7"
+      - run: python -m PyInstaller --noconfirm --onefile --windowed --noupx --name StockHold desktop/client.py
+      - name: Check the packaged desktop application
+        run: python -c "import subprocess; subprocess.run(['dist/StockHold.exe','--self-test'], check=True, timeout=90)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stockhold-windows
+          path: stockhold/dist/StockHold.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [api, compose, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        name: Check for an unpublished version
+        run: |
+          VERSION=$(cat stockhold/VERSION)
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "tag=stockhold-v$VERSION" >> "$GITHUB_OUTPUT"
+          if ! gh release view "stockhold-v$VERSION" >/dev/null 2>&1; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.version.outputs.publish == 'yes'
+        with:
+          name: stockhold-windows
+      - name: Package source and create checksums
+        if: steps.version.outputs.publish == 'yes'
+        run: |
+          git archive --format=zip --prefix=StockHold/ -o StockHold-server.zip HEAD:stockhold
+          sha256sum StockHold.exe StockHold-server.zip > SHA256SUMS.txt
+      - uses: actions/attest@v4
+        if: steps.version.outputs.publish == 'yes'
+        with:
+          subject-path: StockHold.exe
+          create-storage-record: false
+      - name: Verify provenance and publish
+        if: steps.version.outputs.publish == 'yes'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          for attempt in 1 2 3 4; do
+            gh attestation verify StockHold.exe --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/stockhold.yml" \
+              --source-digest "$GITHUB_SHA" && break
+            if [ "$attempt" = 4 ]; then exit 1; fi
+            sleep 5
+          done
+          gh release create "$TAG" StockHold.exe StockHold-server.zip SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "StockHold ${TAG#stockhold-v} · Windows x64 и сервер" \
+            --notes-file stockhold/docs/release.md

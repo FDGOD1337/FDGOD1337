@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!stockhold/
+!stockhold/*.py
+!sql/
+!sql/*.sql
+**/__pycache__/
+**/*.pyc
