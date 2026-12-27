@@ -129,6 +129,8 @@ python check_volume.py
 
 Для StockHold используйте [отдельные команды сервера и клиента](stockhold/docs/api.md#разработка). В [Блогикуме](https://github.com/FDGOD1337/django-sprint4) выполните `python -m pytest`. В остальных проектах полный набор запускается командой `python -m unittest -v` из его корня после установки зависимостей. В FilePilot для тестов достаточно стандартной библиотеки Python и файловой системы с жёсткими ссылками.
 
+После изменения страницы для заказчиков [отдельный скрипт](https://github.com/FDGOD1337/FDGOD1337/blob/main/.github/check_downloads.py) скачивает опубликованные файлы без авторизации. Он проверяет поля в акте по исходному CSV, цены в каталоге, итоговый долг, журнал переименований и PNG. Для шести EXE, архива сервера, отчёта и схемы OpenAPI сверяет SHA-256 с файлами релизов. [Результат проверки](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52159569434).
+
 Для публикации Windows-версий использую отдельный процесс. Например, [сборка TutorCRM](https://github.com/FDGOD1337/tutorcrm/actions/runs/52157596573) проверяет настройки и действия в интерфейсе, запускает упакованный EXE на временных данных и проверяет происхождение файла. В [релизе](https://github.com/FDGOD1337/tutorcrm/releases/latest) доступны EXE и контрольная сумма SHA-256. Сертификат Windows Authenticode не используется.
 
 [К профилю](https://github.com/FDGOD1337) · [Оставить отзыв о программе](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=feedback.yml)

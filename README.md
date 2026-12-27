@@ -8,7 +8,7 @@
 
 Два процесса FastAPI принимают восемь заказов одновременно. **Один покупатель получает резерв, семь — отказ.** После отмены микрофон снова доступен. [Результат проверки в Docker](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52158368352) можно посмотреть без установки.
 
-В PostgreSQL блокирую товары в порядке артикулов и записываю весь заказ одной транзакцией. Повтор запроса не удваивает резерв. Добавил пул соединений. В [тесте на 366 HTTP-запросах](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/measurement.md) сервер открыл **10 новых соединений вместо 366**. [Протокол замера](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.2.0/pool-comparison.txt).
+В PostgreSQL блокирую товары в порядке артикулов и записываю весь заказ одной транзакцией. Повтор запроса не удваивает резерв. С пулом соединений в [тесте на 366 HTTP-запросах](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/measurement.md) сервер открыл **10 новых соединений вместо 366**. [Протокол замера](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.2.0/pool-comparison.txt).
 
 [Транзакции](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/stockhold/service.py) · [Тесты на PostgreSQL](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/tests/test_warehouse.py) · [Контракт API](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md) · [Релиз с сервером](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.2.0)
 
@@ -33,9 +33,9 @@
 ## Автоматизация для бизнеса
 
 - [ExcelMaster](https://github.com/FDGOD1337/excelmaster) проверен на двух прайсах по 10 000 строк. Спорные цены видны в [примере отчёта Excel](https://github.com/FDGOD1337/excelmaster/raw/main/demo/report.xlsx).
-- [DocFlow](https://github.com/FDGOD1337/docflow) заполняет 100 актов из CSV. Сравните [шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) и [готовый документ Word](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx).
-- [PhotoBatch](https://github.com/FDGOD1337/photobatch) готовит 24 фотографии для каталога и отмечает повреждённый файл в отчёте. [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png).
-- [FilePilot](https://github.com/FDGOD1337/filepilot) переименовывает 500 файлов по правилам каталога и сохраняет [журнал CSV](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv).
+- [DocFlow](https://github.com/FDGOD1337/docflow) заполняет акты из CSV. В тесте проверяю содержимое всех 100 документов. Сравните [шаблон](https://github.com/FDGOD1337/docflow/raw/main/examples/template.docx) и [готовый документ Word](https://github.com/FDGOD1337/docflow/raw/main/examples/DEMO-001.docx).
+- [PhotoBatch](https://github.com/FDGOD1337/photobatch) в тесте готовит для каталога 24 фотографии из 25. Повреждённый файл попадает в отчёт. [До и после](https://github.com/FDGOD1337/photobatch/blob/main/preview.png).
+- [FilePilot](https://github.com/FDGOD1337/filepilot) проверен на двух проходах по 500 файлам. В [примере журнала CSV на 12 файлов](https://github.com/FDGOD1337/filepilot/blob/main/demo/rename_log.csv) видны исходные и новые имена.
 
 Для каждой задачи есть [исходные данные, результат и версия для Windows](https://github.com/FDGOD1337/FDGOD1337/blob/main/SERVICES.md). В примерах использую вымышленные данные.
 
