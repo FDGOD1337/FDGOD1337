@@ -18,11 +18,13 @@
   <img src="https://raw.githubusercontent.com/FDGOD1337/FDGOD1337/main/stockhold/docs/desktop.png" alt="Окно сотрудника склада с остатками и составом заказа WEB-108" width="850">
 </a>
 
-**[Скачать StockHold.exe](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.1.0/StockHold.exe)** · [Как запустить сервер](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · [Примеры для подключения магазина](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md)
+**[Скачать StockHold.exe](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.2.0/StockHold.exe)** · [Как запустить сервер](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · [Примеры для подключения магазина](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md)
 
 [Запись работы программы за 18 секунд](media/stockhold.gif). Откройте EXE, снимите резерв с заказа `WEB-108`, подтвердите предложенный новый заказ и отгрузите его. В демонстрационном режиме изменения исчезнут после закрытия окна.
 
-Чтобы сохранить свои заказы, запустите сервер. Интернет-магазин может задать срок ожидания оплаты, например 15 минут. Если заказ не подтвердили, сервер освободит товар. Подключение к конкретному магазину или 1С согласуем отдельно.
+Чтобы сохранить свои заказы, запустите сервер. В [окне заказа](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/reserve.png) можно задать срок ожидания оплаты, например 15 минут. Когда срок истечёт, фоновый процесс освободит товар. Активные резервы можно [найти по номеру](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/filtered.png).
+
+Кнопка «Сверить остатки» показывает, где цифры на складе расходятся с документами. В [примере отчёта](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/audit-mismatch.png) у стоек на одну единицу меньше, чем по документам, а в резерве числятся два лишних кабеля. Программа оставляет исправление за сотрудником. Подключение к конкретному магазину или 1С согласуем отдельно.
 
 ## Сверить прайс поставщика с каталогом
 

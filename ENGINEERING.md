@@ -20,7 +20,7 @@
 | Резерв просрочен, фоновый процесс остановлен | Отгрузка проверяет срок по часам БД. После запуска [обработчик](stockhold/stockhold/expiry.py) освобождает товар. Занятые строки он пропускает через `SKIP LOCKED` |
 | Ручное изменение остатка прошло ограничения БД | [Сверка SQL](stockhold/stockhold/reports.py) пересчитывает остатки по поставкам и отгрузкам и показывает расхождения без правок данных |
 
-В [прогоне StockHold 1.1.0](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52154054703) два процесса API, PostgreSQL и фоновый обработчик работают в Docker Compose. Сначала восемь клиентов соревнуются за один товар. Затем отдельный заказ истекает через секунду. После перезапуска сервера проверка читает сохранённый номер первого заказа, его статус и оба события до повторной загрузки демонстрационных данных.
+В [прогоне StockHold 1.2.0](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52158368352) два процесса API, PostgreSQL и фоновый обработчик работают в Docker Compose. Сначала восемь клиентов соревнуются за один товар. Затем отдельный заказ истекает через секунду. После перезапуска сервера проверка читает сохранённый номер первого заказа, его статус и оба события до повторной загрузки демонстрационных данных.
 
 ```text
 8 requests | 1 x HTTP 201 | 7 x HTTP 409 | 0 available
@@ -28,9 +28,15 @@ Reservation cancelled | 1 available
 HTTP 409 | reserved -> expired | 1 available | audit clean
 ```
 
-[32 теста сервера и сценария HTTP](stockhold/tests) выполняются с pytest. Ещё [7 тестов](stockhold/desktop/test_transport.py) проверяют клиент. Упакованный EXE отдельно проходит отмену, новый резерв и отгрузку.
+[36 тестов сервера и HTTP-сценариев](stockhold/tests) выполняются с pytest. Ещё [14 тестов](stockhold/desktop/test_transport.py) проверяют клиент. Упакованный EXE отдельно проходит отмену, новый резерв и отгрузку.
 
-[Схема БД](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/sql/001_inventory.sql) · [Примеры запросов](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md) · [Воспроизвести локально](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · [Скачать сборку](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.1.0)
+[Схема БД](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/sql/001_inventory.sql) · [Примеры запросов](https://github.com/FDGOD1337/FDGOD1337/blob/main/stockhold/docs/api.md) · [Воспроизвести локально](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) · [Скачать сборку](https://github.com/FDGOD1337/FDGOD1337/releases/tag/stockhold-v1.2.0)
+
+### Сколько раз сервер подключается к PostgreSQL
+
+В версии 1.1.0 у каждого HTTP-запроса было своё подключение. В [версии 1.2.0](https://github.com/FDGOD1337/FDGOD1337/pull/1) каждый процесс API берёт соединения из собственного пула. В [сравнении на GitHub Actions](https://github.com/FDGOD1337/FDGOD1337/releases/download/stockhold-v1.2.0/pool-comparison.txt) обе версии обработали по 366 запросов. PostgreSQL зарегистрировал **366 новых соединений в первом случае и 10 во втором**. В обоих случаях приняты 32 заказа, отгружены 24, отменены 8. При сверке остатки совпали с документами.
+
+Счётчик `pg_stat_database.sessions` показывает, сколько соединений открылось за время теста. По нему нельзя судить о скорости обработки запросов. [Методика и команды](stockhold/docs/measurement.md) объясняют, почему в локальном повторе получилось 13 соединений. [Тесты пула](stockhold/tests/test_connections.py) проверяют возврат соединения после ошибки и ответ `503` при перегрузке.
 
 ## Блогикум · сколько запросов нужно для одной страницы
 
@@ -38,13 +44,19 @@ HTTP 409 | reserved -> expired | 1 available | audit clean
 
 [Интеграционный тест](https://github.com/FDGOD1337/django-sprint4/blob/main/tests/test_feed.py) выполняет HTTP-запрос гостя с отрисовкой шаблона. В наборе из 10 постов есть публикации с нулём, одним и двумя комментариями. Тест проверяет счётчики и ровно два обращения к БД при одной и десяти публикациях. Отдельно проверяю, что 11 постов с одинаковой датой распределяются по двум страницам без повторов.
 
+[Сравнительный тест](https://github.com/FDGOD1337/django-sprint4/blob/main/tests/test_feed.py#L113-L137) отключает только `select_related`. Без него шаблон догружает три связи для каждого поста. На десяти записях получается 2 + 3 × 10 = **32 SQL-запроса**. С ним остаются два запроса, один для пагинации и один для содержимого страницы. Тест сравнивает HTML побайтно [на SQLite и PostgreSQL 16](https://github.com/FDGOD1337/django-sprint4/actions/runs/52158515372).
+
 ## TutorCRM · два одновременных платежа
 
 За занятие осталось получить 1 200 ₽. В двух окнах одновременно внесли по 800 ₽. Если оба запроса сначала прочитают долг, а потом запишут платежи, в базе может оказаться переплата.
 
-В [слое доступа к SQLite](https://github.com/FDGOD1337/tutorcrm/blob/79d3c8dfe272e70194588b4f1ffbda4bdb09f31d/tutorcrm/storage.py#L60-L71) я открываю транзакцию `BEGIN IMMEDIATE` до чтения остатка. Пока один запрос проверяет и записывает платёж, второй ждёт. После первой записи [проверка суммы](https://github.com/FDGOD1337/tutorcrm/blob/79d3c8dfe272e70194588b4f1ffbda4bdb09f31d/tutorcrm/storage.py#L119-L134) видит уже 400 ₽ и отклоняет второй платёж.
+В [слое доступа к SQLite](https://github.com/FDGOD1337/tutorcrm/blob/05bdbc8209016153d87bde3e8d1880a3a40149bf/tutorcrm/storage.py#L63-L74) я открываю транзакцию `BEGIN IMMEDIATE` до чтения остатка. Пока один запрос проверяет и записывает платёж, второй ждёт. После первой записи [проверка суммы](https://github.com/FDGOD1337/tutorcrm/blob/05bdbc8209016153d87bde3e8d1880a3a40149bf/tutorcrm/storage.py#L123-L136) видит уже 400 ₽ и отклоняет второй платёж.
 
-[Тест с двумя потоками](https://github.com/FDGOD1337/tutorcrm/blob/79d3c8dfe272e70194588b4f1ffbda4bdb09f31d/tests/test_api.py#L133-L154) синхронизирует запросы через `Barrier` и проверяет ответы `201 Created` и `409 Conflict`. Затем он заново читает остаток через API. Защита срабатывает при превышении остатка. Два одинаковых платежа, которые вместе укладываются в стоимость урока, допустимы.
+[Тест с двумя потоками](https://github.com/FDGOD1337/tutorcrm/blob/05bdbc8209016153d87bde3e8d1880a3a40149bf/tests/test_api.py#L134-L154) синхронизирует запросы через `Barrier` и проверяет ответы `201 Created` и `409 Conflict`. Затем он заново читает остаток через API.
+
+**Если пропал ответ на платёж в 200 ₽**, повторная отправка укладывается в долг. Проверки остатка уже мало. В [версии 2.5.0](https://github.com/FDGOD1337/tutorcrm/pull/1) веб-форма сохраняет один `Idempotency-Key` до завершения операции. В одной транзакции SQLite [сохраняю платёж и его ключ](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/storage.py#L139-L162). Повтор с тем же ключом, уроком и суммой возвращает тот же номер платежа. Для новой оплаты на ту же сумму открывается новая форма.
+
+[Тесты API](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/test_payment_retries.py) проверяют повтор после перезапуска, исправление и удаление платежа. [Тест интерфейса](https://github.com/FDGOD1337/tutorcrm/blob/main/tests/browser_smoke.py) обрывает ответ уже после записи. При повторной отправке из долга в 1 000 ₽ вычитаются только 200 ₽.
 
 [Окно PySide6](https://github.com/FDGOD1337/tutorcrm/blob/main/desktop.py) обращается к [операциям с базой](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/desk.py) напрямую. [FastAPI](https://github.com/FDGOD1337/tutorcrm/blob/main/tutorcrm/api.py) нужен для отдельного локального веб-интерфейса. Оба варианта рассчитаны на одного репетитора.
 
@@ -56,6 +68,7 @@ HTTP 409 | reserved -> expired | 1 available | audit clean
 python -m pip install -r requirements-dev.txt
 python -m unittest -v tests.test_api.TutorTests.test_parallel_payment
 python -m unittest -v tests.test_periods.PeriodTests.test_cancelled_lesson_and_late_payment_in_excel
+python -m unittest -v tests.test_payment_retries
 ```
 
 Вторая проверка проходит от записи уроков и платежей до чтения готовой книги Excel. За декабрьский урок стоимостью 1 500 ₽ внесли 500 ₽ сразу и 1 000 ₽ в январе. Из двух январских уроков по 1 500 ₽ один отменили.
@@ -96,26 +109,26 @@ python check_volume.py
 
 | Источник | Какое решение проверяю |
 | --- | --- |
-| [Отзывы о ЯРепетиторе в App Store](https://apps.apple.com/ru/app/ярепетитор-расписание-оплаты/id1569638746?platform=iphone&see-all=reviews) · учёт отмен в прогнозе | [TutorCRM](https://github.com/FDGOD1337/tutorcrm/blob/79d3c8dfe272e70194588b4f1ffbda4bdb09f31d/tests/test_periods.py#L25-L53) исключает отменённый урок из прогноза. Погашение старого долга учитывается по дате платежа. |
+| [Отзывы о ЯРепетиторе в App Store](https://apps.apple.com/ru/app/ярепетитор-расписание-оплаты/id1569638746?platform=iphone&see-all=reviews) · учёт отмен в прогнозе | [TutorCRM](https://github.com/FDGOD1337/tutorcrm/blob/05bdbc8209016153d87bde3e8d1880a3a40149bf/tests/test_periods.py#L25-L53) исключает отменённый урок из прогноза. Погашение старого долга учитывается по дате платежа. |
 | [Обсуждение Excel в Microsoft Community](https://techcommunity.microsoft.com/discussions/excelgeneral/removal-question-with-two-values-maybe-macros-question/2669485/replies/2669511) · несколько цен у одного кода | В обсуждении требовалась максимальная цена. Для [сверки каталога](https://github.com/FDGOD1337/excelmaster/blob/14d79d33a69b9cabba147512dbf8d3d0afd77740/test_app.py#L77-L105) я выбрал сохранение старой цены до проверки дублей. |
 | [Обсуждение PowerRename](https://github.com/microsoft/PowerToys/issues/9873) · нумерация по имени или в порядке выделения | [FilePilot](https://github.com/FDGOD1337/filepilot/blob/22c079eac8fb436639b6f5ce7ad25e5e466b8d3d/test_app.py#L18-L36) сортирует имена как текст. `10.jpg` идёт перед `2.jpg`. Проверяю соответствие плана, CSV и содержимого файлов после каждого из двух переименований. |
 
 ## Проверки на Windows и Linux
 
-Ссылки в последнем столбце ведут на конкретные запуски GitHub Actions. В таблице каждый тест учтён один раз независимо от числа операционных систем и версий Python. Проверки Windows-сборок в число тестов не входят.
+В семи проектах **203 теста**, в том числе 26 из исходного набора курса Django. Ссылки в последнем столбце ведут на конкретные запуски GitHub Actions. В таблице каждый тест учтён один раз независимо от числа операционных систем и версий Python. Проверки Windows-сборок в число тестов не входят.
 
 | Проект | Что проверяется | Тесты |
 | --- | --- | ---: |
-| [StockHold](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) | Резервы в PostgreSQL, права доступа, откаты, параллельные запросы и клиент | [39](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52154054703) |
-| [Блогикум](https://github.com/FDGOD1337/django-sprint4) | 26 проверок учебного проекта и 6 дополнительных проверок ленты, прав и числа SQL-запросов | [32](https://github.com/FDGOD1337/django-sprint4/actions/runs/52153443805) |
-| [TutorCRM](https://github.com/FDGOD1337/tutorcrm) | Конкурирующие запросы, расписание, архив, восстановление базы, отчёты | [52](https://github.com/FDGOD1337/tutorcrm/actions/runs/52149321455) |
+| [StockHold](https://github.com/FDGOD1337/FDGOD1337/tree/main/stockhold) | Резервы в PostgreSQL, права доступа, откаты, параллельные запросы и клиент | [50](https://github.com/FDGOD1337/FDGOD1337/actions/runs/52158368352) |
+| [Блогикум](https://github.com/FDGOD1337/django-sprint4) | 26 проверок учебного проекта и 8 дополнительных проверок ленты, прав и числа SQL-запросов | [34](https://github.com/FDGOD1337/django-sprint4/actions/runs/52158515372) |
+| [TutorCRM](https://github.com/FDGOD1337/tutorcrm) | Повтор платежа, конкурирующие запросы, расписание, архив, восстановление базы, отчёты | [62](https://github.com/FDGOD1337/tutorcrm/actions/runs/52157596280) |
 | [ExcelMaster](https://github.com/FDGOD1337/excelmaster) | Импорт двух форматов, точность цен, исключение дублей, сохранность артикулов | [22](https://github.com/FDGOD1337/excelmaster/actions/runs/52154571605) |
-| [DocFlow](https://github.com/FDGOD1337/docflow) | [Чтение 100 готовых актов и конфликт имени последнего файла](https://github.com/FDGOD1337/docflow/blob/main/test_app.py#L29-L60) | [14](https://github.com/FDGOD1337/docflow/actions/runs/52154832441) |
-| [PhotoBatch](https://github.com/FDGOD1337/photobatch) | [Поля и размер 24 PNG, повреждённый JPEG и сохранность оригиналов](https://github.com/FDGOD1337/photobatch/blob/8510011cdb50744c8716114cc28bfcd3f83faa89/test_app.py#L22-L51) | [11](https://github.com/FDGOD1337/photobatch/actions/runs/52149308925) |
+| [DocFlow](https://github.com/FDGOD1337/docflow) | [Чтение 100 готовых актов и конфликт имени последнего файла](https://github.com/FDGOD1337/docflow/blob/main/test_app.py#L29-L60) | [14](https://github.com/FDGOD1337/docflow/actions/runs/52157121855) |
+| [PhotoBatch](https://github.com/FDGOD1337/photobatch) | [Поля и размер 24 PNG, повреждённый JPEG и сохранность оригиналов](https://github.com/FDGOD1337/photobatch/blob/8510011cdb50744c8716114cc28bfcd3f83faa89/test_app.py#L22-L51) | [11](https://github.com/FDGOD1337/photobatch/actions/runs/52157152156) |
 | [FilePilot](https://github.com/FDGOD1337/filepilot) | Два прохода по 500 файлам, [сбой и конфликт при откате](https://github.com/FDGOD1337/filepilot/blob/22c079eac8fb436639b6f5ce7ad25e5e466b8d3d/test_app.py#L79-L108) | [10](https://github.com/FDGOD1337/filepilot/actions/runs/52149299828) |
 
 Для StockHold используйте [отдельные команды сервера и клиента](stockhold/docs/api.md#разработка). В [Блогикуме](https://github.com/FDGOD1337/django-sprint4) выполните `python -m pytest`. В остальных проектах полный набор запускается командой `python -m unittest -v` из его корня после установки зависимостей. В FilePilot для тестов достаточно стандартной библиотеки Python и файловой системы с жёсткими ссылками.
 
-Для публикации Windows-версий использую отдельный процесс. Например, [сборка TutorCRM](https://github.com/FDGOD1337/tutorcrm/actions/runs/50962520364) проверяет настройки и действия в интерфейсе, запускает упакованный EXE на временных данных и проверяет происхождение файла. В [релизе](https://github.com/FDGOD1337/tutorcrm/releases/latest) доступны EXE и контрольная сумма SHA-256. Сертификат Windows Authenticode не используется.
+Для публикации Windows-версий использую отдельный процесс. Например, [сборка TutorCRM](https://github.com/FDGOD1337/tutorcrm/actions/runs/52157596573) проверяет настройки и действия в интерфейсе, запускает упакованный EXE на временных данных и проверяет происхождение файла. В [релизе](https://github.com/FDGOD1337/tutorcrm/releases/latest) доступны EXE и контрольная сумма SHA-256. Сертификат Windows Authenticode не используется.
 
 [К профилю](https://github.com/FDGOD1337) · [Оставить отзыв о программе](https://github.com/FDGOD1337/FDGOD1337/issues/new?template=feedback.yml)
