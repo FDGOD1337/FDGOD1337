@@ -111,6 +111,17 @@ def run(key):
     return winners[0]
 
 
+def operator_key() -> str:
+    key = os.getenv(TOKEN)
+    if not key and ENV.exists():
+        key = dict(line.split("=", 1) for line in ENV.read_text().splitlines() if "=" in line).get(
+            TOKEN
+        )
+    if not key:
+        raise SystemExit("Сначала запустите python start.py --server-only")
+    return key
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group()
@@ -119,13 +130,7 @@ def main():
         "--verify-winner", type=Path, help="Read a saved ID and verify order history"
     )
     args = parser.parse_args()
-    key = os.getenv(TOKEN)
-    if not key and ENV.exists():
-        key = dict(line.split("=", 1) for line in ENV.read_text().splitlines() if "=" in line).get(
-            TOKEN
-        )
-    if not key:
-        raise SystemExit("Сначала запустите python start.py --server-only")
+    key = operator_key()
     if args.verify_winner:
         verify(key, args.verify_winner.read_text(encoding="ascii").strip())
         return

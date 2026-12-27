@@ -2,6 +2,7 @@ name: StockHold
 
 on:
   push:
+    branches: [main]
     paths: ['stockhold/**', '.github/workflows/stockhold.yml']
   pull_request:
     paths: ['stockhold/**', '.github/workflows/stockhold.yml']
@@ -42,6 +43,26 @@ jobs:
           STOCKHOLD_TEST_DSN: postgresql://postgres:isolated-test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/testing
         run: python -m pytest -q tests
 
+      - name: Fetch the 1.1.0 reference implementation
+        uses: actions/checkout@v4
+        with:
+          ref: b32a36a477e8265c1427052525e61f5ecd861eee
+          path: baseline
+          persist-credentials: false
+      - name: Compare new database sessions on identical checkout traffic
+        env:
+          STOCKHOLD_TEST_DSN: postgresql://postgres:isolated-test-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/testing
+        shell: bash
+        run: |
+          python -m tests.compare_sessions ../baseline/stockhold | tee pool-comparison.txt
+          {
+            echo '## PostgreSQL · сколько соединений открыл сервер'
+            echo 'Одинаковый сценарий для каждой версии. Восемь клиентов, два процесса API и две серии по 183 HTTP-запроса.'
+            echo
+            echo '```text'
+            cat pool-comparison.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Export the tested OpenAPI contract
         run: |
           python - <<'PY'
@@ -56,8 +77,10 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: stockhold-openapi
-          path: stockhold/openapi.json
+          name: stockhold-contract-and-report
+          path: |
+            stockhold/openapi.json
+            stockhold/pool-comparison.txt
           if-no-files-found: error
           retention-days: 7
 
@@ -168,12 +191,12 @@ jobs:
       - uses: actions/download-artifact@v4
         if: steps.version.outputs.publish == 'yes'
         with:
-          name: stockhold-openapi
+          name: stockhold-contract-and-report
       - name: Package source and create checksums
         if: steps.version.outputs.publish == 'yes'
         run: |
           git archive --format=zip --prefix=StockHold/ -o StockHold-server.zip HEAD:stockhold
-          sha256sum StockHold.exe StockHold-server.zip openapi.json > SHA256SUMS.txt
+          sha256sum StockHold.exe StockHold-server.zip openapi.json pool-comparison.txt > SHA256SUMS.txt
       - uses: actions/attest@v4
         if: steps.version.outputs.publish == 'yes'
         with:
@@ -191,6 +214,6 @@ jobs:
             if [ "$attempt" = 4 ]; then exit 1; fi
             sleep 5
           done
-          gh release create "$TAG" StockHold.exe StockHold-server.zip openapi.json SHA256SUMS.txt \
+          gh release create "$TAG" StockHold.exe StockHold-server.zip openapi.json pool-comparison.txt SHA256SUMS.txt \
             --target "$GITHUB_SHA" --title "StockHold ${TAG#stockhold-v} · Windows x64 и сервер" \
             --notes-file stockhold/docs/release.md

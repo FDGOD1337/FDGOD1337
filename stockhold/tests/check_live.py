@@ -1,20 +1,13 @@
 """Exercise the running API and expiry worker on a disposable CI database."""
 
-import os
 import secrets
 import time
 
-from race import TOKEN, request, require
-from start import ENV
+from race import operator_key, request, require
 
 
 def main():
-    key = os.getenv(TOKEN)
-    if not key and ENV.exists():
-        key = dict(line.split("=", 1) for line in ENV.read_text().splitlines() if "=" in line).get(
-            TOKEN
-        )
-    require(key, "Missing operator key")
+    key = operator_key()
 
     def call(path, body=None, expected=200):
         code, result = request(key, path, body)

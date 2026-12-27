@@ -24,12 +24,11 @@ class RaceTests(ApiCase):
         self.lose_reply = False
 
     def request(self, key, path, body=None):
-        with self.new_client() as client:
-            response = (
-                client.post("/v1" + path, json=body)
-                if body is not None
-                else client.get("/v1" + path)
-            )
+        response = (
+            self.client.post("/v1" + path, json=body)
+            if body is not None
+            else self.client.get("/v1" + path)
+        )
         if self.lose_reply and response.status_code == 201:
             raise TimeoutError("Reply lost after commit")
         return response.status_code, response.json()

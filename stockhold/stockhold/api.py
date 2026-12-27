@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 from collections.abc import Iterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 import psycopg
@@ -11,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import models, reports, service
-from .database import connect
+from .database import api_pool
 
 bearer = HTTPBearer(auto_error=False)
 Limit = Annotated[int, Query(ge=1, le=200)]
@@ -40,9 +41,17 @@ def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
     ):
         raise ValueError("Укажите базу и два разных ключа доступа длиной от 32 до 128 символов")
 
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # Each worker owns its pool. Never inherit open sockets across a process fork.
+        with api_pool(dsn) as pool:
+            app.state.pool = pool
+            yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="StockHold",
-        version="1.1.0",
+        version="1.2.0",
         description="Резервирование товаров на одном складе.",
     )
 
@@ -66,7 +75,7 @@ def create_app(dsn: str, operator_key: str, viewer_key: str) -> FastAPI:
             raise HTTPException(403, {"code": "read_only", "message": "Доступ только для чтения"})
 
     def transaction() -> Iterator[psycopg.Connection]:
-        with connect(dsn) as db:
+        with app.state.pool.connection() as db:
             db.execute("SET LOCAL lock_timeout = '4s'")
             db.execute("SET LOCAL statement_timeout = '8s'")
             yield db

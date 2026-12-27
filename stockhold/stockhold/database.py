@@ -5,13 +5,29 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 SQL = Path(__file__).resolve().parents[1] / "sql"
 
 
+OPTIONS = {"row_factory": dict_row, "connect_timeout": 4, "application_name": "stockhold"}
+
+
 def connect(dsn: str) -> psycopg.Connection:
-    return psycopg.connect(
-        dsn, row_factory=dict_row, connect_timeout=4, application_name="stockhold"
+    return psycopg.connect(dsn, **OPTIONS)
+
+
+def api_pool(dsn: str) -> ConnectionPool:
+    """Bound the number of sessions per API process and fail fast under overload."""
+    return ConnectionPool(
+        dsn,
+        kwargs=OPTIONS,
+        open=False,
+        min_size=0,
+        max_size=8,
+        max_waiting=16,
+        timeout=4,
+        check=ConnectionPool.check_connection,
     )
 
 
