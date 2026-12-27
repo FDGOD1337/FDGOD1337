@@ -6,10 +6,11 @@ import json
 import re
 import time
 import xml.etree.ElementTree as ET
+from http.client import IncompleteRead
 from io import BytesIO, StringIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
@@ -19,18 +20,29 @@ PAGE = (Path(__file__).resolve().parents[1] / "SERVICES.md").read_text(encoding=
 BASE = "https://github.com/FDGOD1337/"
 
 
-def fetch(url, *, digest_only=False):
-    for attempt in range(3):
+def fetch(url, *, digest_only=False, mirrors=()):
+    # Only retry transient transport errors. Missing or private files fail immediately.
+    targets = (url, *mirrors)
+    for attempt in range(5):
+        target = targets[attempt % len(targets)]
+        request = Request(target, headers={"User-Agent": "portfolio-download-check"})
+        if target.startswith("https://api.github.com/"):
+            request.add_header("Accept", "application/vnd.github.raw+json")
         try:
-            with urlopen(url, timeout=40) as stream:
+            with urlopen(request, timeout=40) as stream:
                 if digest_only:
                     return hashlib.file_digest(stream, "sha256").hexdigest()
                 return stream.read()
-        except (URLError, TimeoutError) as exc:
-            if isinstance(exc, HTTPError) and exc.code in (401, 403, 404):
+        except (URLError, TimeoutError, IncompleteRead, ConnectionError) as exc:
+            if (
+                isinstance(exc, HTTPError)
+                and 400 <= exc.code < 500
+                and exc.code not in (408, 429)
+            ):
                 raise
-            if attempt == 2:
+            if attempt == 4:
                 raise
+            print(f"{url} | {exc} | retry {attempt + 1}")
             time.sleep(2**attempt)
 
 
@@ -38,7 +50,11 @@ def example(repo, path):
     assert any(
         f"({BASE}{repo}/{view}/main/{path})" in PAGE for view in ("raw", "blob")
     ), path
-    return BytesIO(fetch(f"{BASE}{repo}/raw/main/{path}"))
+    mirrors = (
+        f"https://raw.githubusercontent.com/FDGOD1337/{repo}/refs/heads/main/{path}",
+        f"https://api.github.com/repos/FDGOD1337/{repo}/contents/{path}?ref=main",
+    )
+    return BytesIO(fetch(f"{BASE}{repo}/raw/main/{path}", mirrors=mirrors))
 
 
 def check_prices():
